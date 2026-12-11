@@ -7166,7 +7166,7 @@ const ItemIcons = (function () {
     else if (n.includes('ねこ')) { c = '#e6e6ea'; ears = path(`M${f(cx - rx * .85)} ${f(cy - ry * .4)}L${f(cx - rx * .6)} ${f(cy - ry * 1.5)}L${f(cx - rx * .2)} ${f(cy - ry * .85)}Z`, c) + path(`M${f(cx + rx * .85)} ${f(cy - ry * .4)}L${f(cx + rx * .6)} ${f(cy - ry * 1.5)}L${f(cx + rx * .2)} ${f(cy - ry * .85)}Z`, c); }
     else if (n.includes('うさ')) { c = '#fbeaf0'; ears = ell(cx - rx * .45, cy - ry * 1.35, 2.2, 5, c) + ell(cx + rx * .45, cy - ry * 1.35, 2.2, 5, c); }
     else { c = '#d9d9de'; ears = circ(cx - rx * .75, cy - ry * .85, 3.2, '#f6c9d4') + circ(cx + rx * .75, cy - ry * .85, 3.2, '#f6c9d4'); }
-    return ears + ell(cx, cy, rx, ry, c) + circ(cx - rx * .35, cy - 1, .9, DK, DK, 0) + circ(cx + rx * .35, cy - 1, .9, DK, DK, 0) + path(`M${f(cx - 1.4)} ${f(cy + 1.8)}Q${f(cx)} ${f(cy + 3)} ${f(cx + 1.4)} ${f(cy + 1.8)}`, 'none', DK, 1);
+    return ears + ell(cx, cy, rx, ry, c);
   }
 
   function shape(it, cat) {

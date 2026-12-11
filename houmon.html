@@ -321,12 +321,66 @@ input[type=range]{flex:1; accent-color:var(--mizu);}
 
 
 footer{text-align:center; font-size:10px; color:#a9bcc9; margin-top:26px; letter-spacing:.1em;}
+
+/* ===== 便利くんと同じデザイン (上の指定を上書き。作る画像の中身は変えない) ===== */
+:root{ --mizu:#5b9cb8; --mizu-deep:#42768e; --mizu-pale:#ebf2f6; --ink:#2c3e50; --bg:#f5f8fa; --pink:#5b9cb8;
+  --line:#cfdce4; --line-soft:#e2eaee; --r:12px; --sh:none;
+  --serif:'Georgia','Hiragino Mincho ProN','Yu Mincho','MS PMincho',serif;
+  --sans:-apple-system,BlinkMacSystemFont,'Hiragino Sans','Hiragino Kaku Gothic ProN','Yu Gothic','Meiryo',sans-serif; }
+html,body{font-family:var(--sans); font-weight:400;}
+body{background-image:linear-gradient(rgba(100,140,190,.17) 1px,transparent 1px),linear-gradient(90deg,rgba(100,140,190,.17) 1px,transparent 1px); background-size:27px 27px;}
+.logo{font-family:var(--serif); font-style:italic; font-weight:400; font-size:30px; letter-spacing:0; color:var(--ink);}
+.logo .dot{color:var(--mizu);}
+.logo .scissors, .tagline{display:none;}
+
+.step-dot{background:none; border-radius:0; border-bottom:2px solid var(--line); color:#6e8290; letter-spacing:.06em;}
+.step-dot.on{background:none; box-shadow:none; color:var(--ink); border-bottom-color:var(--mizu); font-weight:700;}
+.step-dot .n{font-weight:700; color:var(--mizu);}
+
+.card{border:1px solid var(--line); box-shadow:none;}
+h2.sec{font-weight:400; letter-spacing:.1em; color:var(--ink);}
+h2.sec::before{width:3px; height:15px; border-radius:0; background:var(--mizu); transform:none;}
+
+.count-btn,.aspect-chip,.mode-card,.design-card,.pick-item,.img-card,.cmt-card{border:1px solid var(--line); background:#fff; border-radius:10px;}
+.count-btn.on,.aspect-chip.on,.mode-card.on,.design-card.on,.pick-item.on{border-color:var(--mizu); background:var(--mizu-pale); box-shadow:0 0 0 2px #c4dde8;}
+.count-btn .big,.mode-card .mt,.design-card .nm,.pick-item .nm{font-weight:700; color:var(--ink);}
+.combo-note,.crop-hint{border-radius:10px;}
+
+.btn{border-radius:0; font-weight:400; letter-spacing:.14em;}
+.btn-primary{background:var(--mizu); box-shadow:none;}
+.btn-primary:hover:not(:disabled){background:var(--mizu-deep);}
+.btn-primary:active{transform:none;}
+.btn-ghost{background:#fff; border:1px solid var(--ink); color:var(--ink);}
+.btn-ghost:hover:not(:disabled){background:var(--mizu); border-color:var(--mizu); color:#fff;}
+.btn-pink{background:var(--mizu); box-shadow:none;}
+.btn-x{background:var(--ink);}
+.mini{font-weight:400; border:1px solid var(--line); background:#fff;}
+.mini.cut{background:#fff; color:var(--mizu-deep);}
+.mini.del{background:#fff; color:#8a9aa6;}
+
+label.f{font-weight:400; letter-spacing:.08em;}
+input[type=text],textarea,.cmt-top select{border:1px solid var(--line); border-radius:10px; background:#fff;}
+.drop{border:2px dashed var(--mizu); background:#fff;}
+.chip{border:1px solid var(--line); background:#fff; font-weight:400;}
+.chip.on{background:var(--mizu); border-color:var(--mizu); color:#fff;}
+.tab{background:none; border-radius:0; border-bottom:2px solid var(--line); font-weight:400;}
+.tab.on{background:none; color:var(--ink); border-bottom-color:var(--mizu); font-weight:700;}
+.ctl-title,.cb-msg,.pick-head,.ov-txt,.layer-tools .lt-lbl,.sort-row>span{font-weight:700; color:var(--ink);}
+.nav-arrow,.step-arrow,.lt-btn{background:#fff; border:1px solid var(--line); color:var(--ink); box-shadow:none; font-weight:400;}
+.lt-btn{border-radius:50%;}
+.lt-btn.lt-del{background:#fff; color:#c04a72;}
+#navNext,.step-arrow.next{background:var(--mizu); border-color:var(--mizu); color:#fff;}
+.add-btn{box-shadow:none;}
+#recCv,#editCanvas{border-radius:2px; box-shadow:0 0 0 1px var(--line),0 12px 30px rgba(44,62,80,.14);}
+.ov-box,.cb-box,.crop-box,.pick-box{border:1px solid var(--line); border-radius:16px;}
+.ov-bar i{background:var(--mizu);}
+#toast{background:var(--ink); font-weight:400;}
 </style>
 </head>
 <body>
 
 <header>
-  <div class="logo"><span class="scissors">✂️</span>ほうもんくん</div>
+  <div class="logo"><span class="scissors">✂️</span>ほうもん<span class="dot">くん</span></div>
   <div class="tagline">おへや訪問きろくメーカー</div>
 </header>
 

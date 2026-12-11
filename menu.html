@@ -120,10 +120,46 @@
 .cre-btn:disabled{ opacity:.4; cursor:default; }
 .cre-nav{ display:flex; align-items:center; gap:8px; margin-top:20px; padding-top:14px; border-top:1px solid #e6edf0; }
 .cre-nav .cre-btn:last-child{ margin-left:auto; }
+
+/* ===== 便利くんと同じデザイン (上の指定を上書き。作る画像の中身は変えない) ===== */
+.crekun-overlay{ --serif:'Georgia','Hiragino Mincho ProN','Yu Mincho','MS PMincho',serif;
+  font-family:-apple-system,BlinkMacSystemFont,'Hiragino Sans','Hiragino Kaku Gothic ProN','Yu Gothic','Meiryo',sans-serif; background:#f5f8fa; color:#2c3e50; }
+.cre-head{ background:#ebf2f6; box-shadow:none; border-bottom:1px solid #cfdce4; padding:14px 22px; align-items:baseline; }
+.cre-head .cre-title{ font-family:var(--serif); font-style:italic; font-weight:400; font-size:28px; letter-spacing:0; }
+.cre-head .cre-title .dot{ color:#5b9cb8; }
+.cre-head .cre-sub{ font-weight:400; letter-spacing:.1em; }
+.cre-close{ align-self:center; background:none; border-radius:999px; color:#2c3e50; }
+.cre-stepbar{ background:#ebf2f6; border-top:0; border-bottom:1px solid #cfdce4; padding:0 14px; gap:2px; }
+.cre-step{ background:none; border-radius:0; border-bottom:2px solid transparent; font-weight:400; letter-spacing:.06em; padding:11px 12px; }
+.cre-step.active{ background:none; color:#2c3e50; font-weight:700; border-bottom-color:#5b9cb8; }
+.cre-step .cre-step-n{ background:#c4dde8; color:#42768e; }
+.cre-step.active .cre-step-n{ background:#5b9cb8; color:#fff; }
+.cre-step.done .cre-step-n{ background:#5b9cb8; color:#fff; }
+.cre-stage{ background-color:#f5f8fa; background-image:linear-gradient(rgba(100,140,190,.17) 1px,transparent 1px),linear-gradient(90deg,rgba(100,140,190,.17) 1px,transparent 1px); background-size:27px 27px; }
+.cre-stage canvas{ border-radius:2px; box-shadow:0 0 0 1px #cfdce4,0 12px 30px rgba(44,62,80,.14); }
+.cre-panel{ background:#ebf2f6; box-shadow:none; border-left:1px solid #cfdce4; }
+.cre-h{ font-weight:400; letter-spacing:.1em; border-left:3px solid #5b9cb8; padding-left:9px; }
+.cre-h.sub{ color:#2c3e50; }
+.cre-flabel,.cre-colcell,.cre-tpllabel,.cre-ratiocard span,.cre-sval{ font-weight:400; }
+.cre-in{ border:1px solid #cfdce4; }
+.cre-chip,.cre-toggle,.cre-icontab,.cre-rec{ border:1px solid #cfdce4; font-weight:400; }
+.cre-chip.on,.cre-toggle.on,.cre-icontab.on{ background:#5b9cb8; border-color:#5b9cb8; color:#fff; }
+.cre-rec{ color:#42768e; } .cre-rec.on{ background:#5b9cb8; border-color:#5b9cb8; color:#fff; }
+.cre-tplcard,.cre-ratiocard,.cre-palchip,.cre-searchitem,.cre-itemrow,.cre-iconopt{ border-width:1px; border-color:#cfdce4; }
+.cre-tplcard.on,.cre-ratiocard.on,.cre-palchip.on,.cre-searchitem.on,.cre-iconopt.on{ border-color:#5b9cb8; box-shadow:0 0 0 2px #c4dde8; }
+.cre-seg{ border:1px solid #cfdce4; }
+.cre-segbtn{ font-weight:400; }
+.cre-btn{ border:1px solid #5b9cb8; border-radius:0; font-weight:400; letter-spacing:.14em; }
+.cre-btn.ghost{ background:#fff; color:#2c3e50; border:1px solid #2c3e50; }
+.cre-btn.ghost:hover{ background:#5b9cb8; border-color:#5b9cb8; color:#fff; }
+.cre-btn.link{ border-color:transparent; }
+.cre-btn.link:hover{ background:transparent; color:#2c3e50; }
+.cre-x{ background:#fff; border:1px solid #e2eaee; }
+.cre-nav{ border-top:1px solid #cfdce4; }
 </style>
 <div id="creKunOverlay" class="crekun-overlay">
   <div class="cre-head">
-    <span class="cre-title">クリエくん</span>
+    <span class="cre-title">クリエ<span class="dot">くん</span></span>
     <span class="cre-sub">メニュー表メイカー</span>
     <button class="cre-close" id="creClose" type="button" aria-label="閉じる">×</button>
   </div>

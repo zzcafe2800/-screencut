@@ -406,14 +406,26 @@
   .patc.on{border-color:var(--blue);box-shadow:0 0 0 2px var(--accent-soft)}
   .dotc{width:34px;height:34px;border-radius:50%;border:1px solid var(--line);cursor:pointer;padding:0}
   .dotc:hover{border-color:var(--blue);box-shadow:0 0 0 2px var(--accent-soft)}
+  .fontgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:7px}
+  .fontgrid button,.stylegrid button{border:1px solid var(--line);border-radius:10px;background:#fff;color:var(--ink);cursor:pointer;padding:5px 3px;overflow:hidden}
+  .fontgrid i{display:block;font-style:normal;height:28px;line-height:28px;white-space:nowrap;overflow:hidden}
+  .fontgrid small,.stylegrid small{display:block;font-size:9.5px;color:var(--ink-soft);white-space:nowrap}
+  .stylegrid{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}
+  .stylegrid canvas{width:100%;display:block;border-radius:6px}
+  .fontgrid button.on,.stylegrid button.on{border-color:var(--blue);box-shadow:0 0 0 2px var(--accent-soft)}
+  .patc{width:62px;height:62px}
+  .ar-all{background:currentColor}
+  .ar-corner{background:radial-gradient(circle at 0 0,currentColor 9px,transparent 10px),radial-gradient(circle at 100% 0,currentColor 9px,transparent 10px),radial-gradient(circle at 0 100%,currentColor 9px,transparent 10px),radial-gradient(circle at 100% 100%,currentColor 9px,transparent 10px)}
 </style>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Zen+Maru+Gothic:wght@900&family=Mochiy+Pop+One&family=Hachi+Maru+Pop&family=Yomogi&family=Yusei+Magic&family=Klee+One:wght@600&family=Kaisei+Decol:wght@700&family=Shippori+Mincho:wght@800&family=Dela+Gothic+One&family=Reggae+One&family=DotGothic16&family=Pacifico&display=swap" rel="stylesheet">
 </head>
 <body>
 
 <div class="stage">
   <div class="canvas-wrap">
     <canvas id="c" width="1920" height="1080"></canvas>
-    <div class="hint"><span>✋ ドラッグで移動</span><span>🔍 ホイール・2本指で拡大</span><span>📋 Ctrl+V で貼る</span><span>↶ Ctrl+Z で戻る</span></div>
+    <div class="hint"><span>✋ ドラッグで移動</span><span>🔍 ホイールで大きさ</span><span>📋 Ctrl+V で貼る</span><span>↶ Ctrl+Z で戻る</span></div>
   </div>
   <div class="histBtns">
     <button id="undoBtn" title="戻る (Ctrl+Z)">↶</button><button id="redoBtn" title="進む (Ctrl+Y)">↷</button>
@@ -480,8 +492,12 @@
         <button class="foldhead">🔷 模様 <span class="arr">▸</span></button>
         <div class="foldbody">
           <div class="row" style="margin-top:10px"><div class="chips" id="patChips"></div></div>
+          <div class="row"><label>場所</label><div class="seg" id="patAreaSeg">
+            <button data-v="all" class="on" title="全体"><i class="ic ar-all"></i></button><button data-v="edge" title="まわりだけ"><i class="ic gr-vignette"></i></button>
+            <button data-v="corner" title="四すみ"><i class="ic ar-corner"></i></button><button data-v="tb" title="上と下"><i class="ic gr-both"></i></button></div></div>
+          <div class="row"><label>大きさ <span class="val" id="patScaleV">100%</span></label><input type="range" id="patScale" min="40" max="300" value="100"></div>
           <div class="row"><label>濃さ <span class="val" id="patAmtV">22%</span></label><input type="range" id="patAmt" min="0" max="80" value="22"></div>
-          <div class="row"><label>色</label><div class="cwrap"><div class="ci"><input type="color" id="patColor" value="#ffffff"></div></div></div>
+          <div class="row"><label>色</label><div class="cwrap"><div class="ci"><input type="color" id="patColor" value="#ffffff"></div></div><div class="pal" id="patPal"></div></div>
         </div>
       </div>
       <div class="fold" id="foldColor">
@@ -529,8 +545,10 @@
 
     <!-- TEXT (multi-block) -->
     <div class="pane" data-p="text">
-      <div class="row"><label title="タップで文字を配置">並べ方</label><div class="gal g2c" id="layoutChips"></div></div>
-      <hr>
+      <div class="fold" style="margin-bottom:12px">
+        <button class="foldhead">📐 並べ方の見本 <span class="arr">▸</span></button>
+        <div class="foldbody"><div class="gal g2c" id="layoutChips" style="margin-top:10px"></div></div>
+      </div>
       <div class="blocktabs" id="blockTabs"></div>
       <div id="blockEditor"></div>
     </div>
@@ -584,7 +602,7 @@ const W=1920,H=1080;
 let uid=0;const nid=()=>"b"+(++uid);
 
 const S={
-  room:{img:null,zoom:1,ox:0,oy:0,shape:"rect",margin:0.06,bri:1,con:1,sat:1,warm:0,fade:"none",fadeAmt:0.5,pat:"none",patAmt:0.22,patColor:"#ffffff",edgeBlur:0},
+  room:{img:null,zoom:1,ox:0,oy:0,shape:"rect",margin:0.06,bri:1,con:1,sat:1,warm:0,fade:"none",fadeAmt:0.5,pat:"none",patAmt:0.22,patColor:"#ffffff",patScale:1,patArea:"all",edgeBlur:0},
   scrim:{type:"none",amt:0.45,color:"#0a0806"},
   frame:{type:"cornerFine",thick:0.02,inset:0.01,c1:"#f3ece0",c2:"#c8783c",tex:"none",line:"normal"},
   text:{blocks:[]},
@@ -1712,9 +1730,7 @@ function render(){
   else{ctx.fillStyle="#cdbfae";ctx.fillRect(pr.x,pr.y,pr.w,pr.h);ctx.fillStyle="#9a8a76";
     ctx.font="600 60px sans-serif";ctx.textAlign="center";ctx.textBaseline="middle";ctx.fillText("📷 クリックして写真を入れる",pr.x+pr.w/2,pr.y+pr.h/2);}
   applyFade(pr);
-  if(S.room.pat!=="none"&&S.room.patAmt>0){ctx.save();ctx.globalAlpha=S.room.patAmt;
-    ctx.fillStyle=ctx.createPattern(patTile(S.room.pat,S.room.patColor),"repeat");
-    ctx.fillRect(pr.x,pr.y,pr.w,pr.h);ctx.restore();}
+  if(S.room.pat!=="none"&&S.room.patAmt>0)drawPattern(pr);
   ctx.restore();
   applyScrim();
   const fr=frameRegion(),t=Math.max(2,S.frame.thick*Math.min(W,H));
@@ -1727,6 +1743,22 @@ function render(){
     if(sb&&sb._box){ctx.save();ctx.setLineDash([10,8]);ctx.strokeStyle="rgba(200,120,60,.9)";ctx.lineWidth=3;
       ctx.strokeRect(sb._box.x,sb._box.y,sb._box.w,sb._box.h);ctx.restore();}}
 }
+let _patC=null,_maskC=null;
+function drawPattern(r){
+  if(!_patC){_patC=document.createElement("canvas");_maskC=document.createElement("canvas");_patC.width=_maskC.width=W;_patC.height=_maskC.height=H;}
+  const g=_patC.getContext("2d"),area=S.room.patArea||"all",k=S.room.patScale||1;
+  g.globalCompositeOperation="source-over";g.clearRect(0,0,W,H);
+  const pat=g.createPattern(patTile(S.room.pat,S.room.patColor),"repeat");pat.setTransform(new DOMMatrix().scale(k));
+  g.fillStyle=pat;g.fillRect(r.x,r.y,r.w,r.h);
+  if(area!=="all"){const m=_maskC.getContext("2d");m.clearRect(0,0,W,H);
+    const cx=r.x+r.w/2,cy=r.y+r.h/2;
+    const stops=(gr,list)=>{list.forEach(([p,a])=>gr.addColorStop(p,`rgba(0,0,0,${a})`));m.fillStyle=gr;m.fillRect(r.x,r.y,r.w,r.h);};
+    if(area==="tb")stops(m.createLinearGradient(0,r.y,0,r.y+r.h),[[0,1],[0.14,1],[0.38,0],[0.62,0],[0.86,1],[1,1]]);
+    else if(area==="edge"){m.save();m.translate(cx,cy);m.scale(r.w/2,r.h/2);const gr=m.createRadialGradient(0,0,0.65,0,0,1.15);
+      gr.addColorStop(0,"rgba(0,0,0,0)");gr.addColorStop(1,"rgba(0,0,0,1)");m.fillStyle=gr;m.fillRect(-1,-1,2,2);m.restore();}
+    else [[r.x,r.y],[r.x+r.w,r.y],[r.x,r.y+r.h],[r.x+r.w,r.y+r.h]].forEach(([x,y])=>stops(m.createRadialGradient(x,y,0,x,y,r.h*0.55),[[0,1],[0.55,1],[1,0]]));
+    g.globalCompositeOperation="destination-in";g.drawImage(_maskC,0,0);g.globalCompositeOperation="source-over";}
+  ctx.save();ctx.globalAlpha=S.room.patAmt;ctx.drawImage(_patC,0,0);ctx.restore();}
 function miniUpdate(){const el=document.getElementById("miniC");if(!el)return;
   const g=el.getContext("2d");g.clearRect(0,0,350,200);
   const sw=1080*1.75,sx=(1920-sw)/2;   // gogh card crop (1.75:1, slight side trim)
@@ -1750,7 +1782,16 @@ function drawChar(c){if(!c.img)return;const base=H*0.5*c.scale,ir=c.img.width/c.
   ctx.drawImage(c.img,-dw/2,-dh/2,dw,dh);ctx.restore();c._box={x:x-dw/2,y:y-dh/2,w:dw,h:dh};}
 
 /* ---------- text blocks ---------- */
-function fontFam(f){return f==="mincho"?'"Hiragino Mincho ProN","YuMincho",serif'
+const GFONTS={g_maru:["Zen Maru Gothic",900,"まる太"],g_mochi:["Mochiy Pop One",400,"もちポップ"],g_hachi:["Hachi Maru Pop",400,"はちまる"],
+  g_yomogi:["Yomogi",400,"手書き"],g_yusei:["Yusei Magic",400,"マジック"],g_klee:["Klee One",600,"えんぴつ"],g_kaisei:["Kaisei Decol",700,"レトロ"],
+  g_shippori:["Shippori Mincho",800,"明朝太"],g_dela:["Dela Gothic One",400,"どっしり"],g_reggae:["Reggae One",400,"いきおい"],
+  g_dot:["DotGothic16",400,"ドット"],g_pac:["Pacifico",400,"英字"]};
+const FONT_LIST=[["gothic","極太"],...Object.keys(GFONTS).map(k=>[k,GFONTS[k][2]]),["mincho","明朝"],["hosoMincho","細明朝"],["round","丸"],
+  ["serifIt","欧文斜"],["fashion","欧文セリフ"],["script","筆記体"],["pop","まるポップ"]];
+const STYLES=[["none","なし"],["shadow","影"],["outline","フチ"],["both","フチ＋影"],["sticker","シール"],["double","二重フチ"],["pop","立体"],["neon","ネオン"],["band","帯"],["grad","グラデ"]];
+const TEXTCOLORS=[["#ffffff","#2c3e50"],["#2c3e50","#ffffff"],["#e0588f","#ffffff"],["#4d97bd","#ffffff"],["#ffffff","#e0588f"],["#ffffff","#4d97bd"],["#ffe27a","#6b4a2b"],["#6b4a2b","#fdf3dd"],["#ffffff","#7a9e7e"],["#ffd1e3","#7a3f8f"]];
+function fontFam(f){if(GFONTS[f])return`"${GFONTS[f][0]}","Hiragino Sans",sans-serif`;
+  return f==="mincho"?'"Hiragino Mincho ProN","YuMincho",serif'
   :f==="round"?'"Hiragino Maru Gothic ProN","Hiragino Sans",sans-serif'
   :f==="serifIt"?'Georgia,"Times New Roman",serif'
   :f==="fashion"?'"Didot","Bodoni 72","Playfair Display",Georgia,serif'
@@ -1758,30 +1799,65 @@ function fontFam(f){return f==="mincho"?'"Hiragino Mincho ProN","YuMincho",serif
   :f==="script"?'"Snell Roundhand","Savoye LET","Segoe Script","Brush Script MT",cursive'
   :f==="pop"?'"Arial Rounded MT Bold","Hiragino Maru Gothic ProN","Hiragino Sans",sans-serif'
   :'"Hiragino Sans","Hiragino Kaku Gothic ProN",sans-serif';}
-function fontStr(b){const it=b.font==="serifIt"?"italic ":"";const wt=b.font==="mincho"?"600":b.font==="serifIt"?"500":b.font==="fashion"?"500":b.font==="script"?"400":b.font==="hosoMincho"?"300":"800";
+function fontStr(b){const it=b.font==="serifIt"?"italic ":"";const wt=GFONTS[b.font]?GFONTS[b.font][1]:b.font==="mincho"?"600":b.font==="serifIt"?"500":b.font==="fashion"?"500":b.font==="script"?"400":b.font==="hosoMincho"?"300":"800";
   return`${it}${wt} ${Math.round(b.size)}px ${fontFam(b.font)}`;}
+// Webフォントは読み込みが終わってから描き直す
+const _fontAsked=new Set();
+function ensureFont(b){if(!GFONTS[b.font]||!document.fonts)return;const key=b.font+"|"+b.text;if(_fontAsked.has(key))return;_fontAsked.add(key);
+  document.fonts.load(fontStr(b),b.text||"あ").then(l=>{if(!l.length){_fontAsked.delete(key);return;}render();},()=>_fontAsked.delete(key));}
+
+/* 文字の飾り: chars=[[文字,x,y]] を重ね順にまとめて描く */
+function paintText(g,b,chars,box){
+  const s=b.size,oc=b.oc||"#1a1410",fx=b.fx;
+  const fill=c=>{g.fillStyle=c;chars.forEach(([ch,x,y])=>g.fillText(ch,x,y));};
+  const stroke=(c,w)=>{g.strokeStyle=c;g.lineWidth=Math.max(2,w);chars.forEach(([ch,x,y])=>g.strokeText(ch,x,y));};
+  const shadow=(c,blur,dy)=>{g.shadowColor=c;g.shadowBlur=blur;g.shadowOffsetY=dy;};
+  g.save();g.lineJoin="round";g.textBaseline="alphabetic";
+  if(fx==="shadow"){shadow("rgba(0,0,0,.6)",s*0.14,s*0.06);fill(b.color);}
+  else if(fx==="outline"){stroke(oc,s*0.08);fill(b.color);}
+  else if(fx==="both"){shadow("rgba(0,0,0,.6)",s*0.14,s*0.06);stroke(oc,s*0.08);shadow("transparent",0,0);fill(b.color);}
+  else if(fx==="sticker"){shadow("rgba(0,0,0,.35)",s*0.12,s*0.07);stroke(oc,s*0.28);shadow("transparent",0,0);stroke(oc,s*0.28);fill(b.color);}
+  else if(fx==="double"){shadow("rgba(0,0,0,.35)",s*0.1,s*0.05);stroke(oc,s*0.24);shadow("transparent",0,0);stroke("#ffffff",s*0.12);fill(b.color);}
+  else if(fx==="pop"){const d=Math.max(3,Math.round(s*0.09));
+    for(let i=d;i>0;i--){g.save();g.translate(i,i);stroke(oc,s*0.07);fill(oc);g.restore();}
+    stroke(oc,s*0.07);fill(b.color);}
+  else if(fx==="neon"){shadow(oc,s*0.45,0);stroke(oc,s*0.09);stroke(oc,s*0.05);shadow(oc,s*0.15,0);fill(b.color);}
+  else if(fx==="band"){const px=s*0.28,py=s*0.04;g.fillStyle=oc;g.beginPath();
+    const x=box.x-px,y=box.y-py,w=box.w+px*2,h=box.h+py*2,r=Math.min(s*0.22,h/2,w/2);
+    g.moveTo(x+r,y);g.arcTo(x+w,y,x+w,y+h,r);g.arcTo(x+w,y+h,x,y+h,r);g.arcTo(x,y+h,x,y,r);g.arcTo(x,y,x+w,y,r);g.fill();fill(b.color);}
+  else if(fx==="grad"){shadow("rgba(0,0,0,.35)",s*0.1,s*0.05);stroke("#ffffff",s*0.1);shadow("transparent",0,0);
+    const gr=g.createLinearGradient(0,box.y+box.h*0.2,0,box.y+box.h*0.85);gr.addColorStop(0,b.color);gr.addColorStop(1,oc);fill(gr);}
+  else fill(b.color);
+  g.restore();
+}
 function drawBlock(b){
+  ensureFont(b);
   const useFX=(b.fade&&b.fade!=="none")||(b.tex&&b.tex!=="none");
   let g=ctx,oc=null;
   if(useFX){oc=fxLayer(W,H);g=oc.getContext("2d");g.clearRect(0,0,W,H);}
-  g.save();g.font=fontStr(b);g.textBaseline="alphabetic";g.lineJoin="round";
+  g.save();g.font=fontStr(b);
   ctx.font=fontStr(b);
   const chars=[...b.text];const sp=b.spacing||0;
   const ax=b.x*W,ay=b.y*H;
-  let box;
+  let box;const list=[];
   if(b.vertical){
-    const lh=b.size*1.04+sp;let cy=ay;const cxs=[];
-    chars.forEach(ch=>{cxs.push(cy);cy+=lh;});
-    const totalH=lh*chars.length;
-    chars.forEach((ch,i)=>{const w=ctx.measureText(ch).width;paintChar(g,b,ch,ax-w/2,cxs[i]+b.size);});
-    box={x:ax-b.size*0.65,y:ay,w:b.size*1.3,h:totalH};
+    const lh=b.size*1.04+sp;
+    chars.forEach((ch,i)=>{const w=ctx.measureText(ch).width;list.push([ch,ax-w/2,ay+lh*i+b.size,w]);});
+    box={x:ax-b.size*0.65,y:ay,w:b.size*1.3,h:lh*chars.length+b.size*0.2};
   }else{
     const ws=chars.map(c=>ctx.measureText(c).width);
     const total=ws.reduce((a,c)=>a+c,0)+sp*Math.max(0,chars.length-1);
     let sx=b.align==="c"?ax-total/2:b.align==="r"?ax-total:ax;
-    chars.forEach((ch,i)=>{paintChar(g,b,ch,sx,ay);sx+=ws[i]+sp;});
+    chars.forEach((ch,i)=>{list.push([ch,sx,ay]);sx+=ws[i]+sp;});
     box={x:(b.align==="c"?ax-total/2:b.align==="r"?ax-total:ax)-10,y:ay-b.size,w:total+20,h:b.size*1.35};
   }
+  if(b.rot){const cx=box.x+box.w/2,cy=box.y+box.h/2;g.translate(cx,cy);g.rotate(b.rot*Math.PI/180);g.translate(-cx,-cy);}
+  if(b.vertical){ // 縦書きでは長音やかっこを横向きにする
+    const turn=/[ー―…‥～〜\-（）()「」『』【】]/,plain=list.filter(c=>!turn.test(c[0]));
+    paintText(g,b,plain,box);
+    list.filter(c=>turn.test(c[0])).forEach(([ch,x,y,w])=>{g.save();g.translate(x+w/2,y-b.size*0.38);g.rotate(Math.PI/2);
+      paintText(g,b,[[ch,-w/2,b.size*0.38]],{x:-b.size/2,y:-b.size/2,w:b.size,h:b.size});g.restore();});
+  }else paintText(g,b,list,box);
   g.restore();
   if(useFX){
     if(b.fade&&b.fade!=="none"){g.save();g.globalCompositeOperation="destination-out";
@@ -1798,14 +1874,8 @@ function drawBlock(b){
   }
   b._box=box;
 }
-function paintChar(g,b,ch,x,y){
-  g.save();g.font=fontStr(b);
-  if(b.fx==="shadow"||b.fx==="both"){g.shadowColor="rgba(0,0,0,.6)";g.shadowBlur=b.size*0.14;g.shadowOffsetY=b.size*0.06;}
-  if(b.fx==="outline"||b.fx==="both"){g.lineWidth=Math.max(2,b.size*0.08);g.strokeStyle=b.oc||"#1a1410";g.strokeText(ch,x,y);}
-  g.fillStyle=b.color;g.fillText(ch,x,y);g.restore();
-}
 function newBlock(o){return Object.assign({id:nid(),text:"テキスト",font:"gothic",size:130,color:"#ffffff",oc:"#1a1410",
-  align:"c",vertical:false,spacing:0,fx:"shadow",fade:"none",tex:"none",x:0.5,y:0.85},o);}
+  align:"c",vertical:false,spacing:0,fx:"shadow",fade:"none",tex:"none",rot:0,x:0.5,y:0.85},o);}
 
 /* ---------- drag ---------- */
 let drag=null;const clamp=(v,a,b)=>Math.min(b,Math.max(a,v));
@@ -1865,6 +1935,8 @@ function colorIn(id,setter){on(id,"input",e=>{setter(e.target.value);render();})
 colorIn("fc1",v=>S.frame.c1=v);colorIn("fc2",v=>S.frame.c2=v);colorIn("bc1",v=>S.bg.c1=v);colorIn("bc2",v=>S.bg.c2=v);colorIn("scrimColor",v=>S.scrim.color=v);colorIn("patColor",v=>S.room.patColor=v);
 const PAL=["#ffffff","#f3ece0","#231a12","#c8783c","#7a9e7e","#d98c9a","#3d5a80","#e8c15f","#caa24f","#b03a3a"];
 function buildPal(elId,apply){const el=$(elId);PAL.forEach(c=>{const b=document.createElement("button");b.style.background=c;b.onclick=()=>{apply(c);render();};el.appendChild(b);});}
+seg("patAreaSeg",v=>S.room.patArea=v);slider("patScale",v=>S.room.patScale=v/100,v=>v+"%");
+buildPal("patPal",c=>{S.room.patColor=c;$("patColor").value=c;});
 buildPal("framePal",c=>{S.frame.c1=c;$("fc1").value=c;refreshGallery();});buildPal("bgPal",c=>{S.bg.c1=c;$("bc1").value=c;});
 
 // recommended frame color combos [name, main c1, sub c2]
@@ -1893,9 +1965,9 @@ function buildTexLine(){
   buildChipGroup("lineChips",LINETOUCH,()=>S.frame.line,v=>S.frame.line=v);
   buildChipGroup("patChips",PATS,()=>S.room.pat,v=>S.room.pat=v);
   document.querySelectorAll("#patChips .chip").forEach(b=>{b.title=b.textContent;b.className=b.className.replace("chip","chip patc");b.textContent="";
-    const c=document.createElement("canvas");c.width=c.height=80;const g=c.getContext("2d");g.fillStyle="#8fa9b8";g.fillRect(0,0,80,80);
-    if(b.dataset.v==="none"){g.strokeStyle="#fff";g.lineWidth=5;g.beginPath();g.moveTo(18,62);g.lineTo(62,18);g.stroke();}
-    else{g.fillStyle=g.createPattern(patTile(b.dataset.v,"#ffffff"),"repeat");g.fillRect(0,0,80,80);}
+    const c=document.createElement("canvas");c.width=c.height=128;const g=c.getContext("2d");g.fillStyle="#6f93a8";g.fillRect(0,0,128,128);
+    if(b.dataset.v==="none"){g.strokeStyle="#fff";g.lineWidth=5;g.beginPath();g.moveTo(30,98);g.lineTo(98,30);g.stroke();}
+    else{g.fillStyle=g.createPattern(patTile(b.dataset.v,"#ffffff"),"repeat");g.fillRect(0,0,128,128);}
     b.appendChild(c);});}
 
 // filter chips
@@ -1976,59 +2048,60 @@ function buildBlockTabs(){const el=$("blockTabs");el.innerHTML="";
   const add=document.createElement("button");add.className="btab";add.textContent="＋ 追加";
   add.onclick=()=>{const b=newBlock({text:"テキスト",y:0.5});S.text.blocks.push(b);selId=b.id;buildBlockTabs();renderEditor();render();};el.appendChild(add);}
 function renderEditor(){const el=$("blockEditor");const b=S.text.blocks.find(x=>x.id===selId);
-  if(!b){el.innerHTML='<div class="tiny">「レイアウト見本」を選ぶか「＋追加」で文字を足してね。</div>';return;}
-  const texChipsHtml=TEXES.map(function(tv){return '<button class="chip '+((b.tex||'none')===tv[1]?'on':'')+'" data-v="'+tv[1]+'">'+tv[0]+'</button>';}).join('');
+  if(!b){el.innerHTML='<div class="tiny">「＋追加」で文字を足してね</div>';return;}
+  const seg_=(id,label,list,cur)=>`<div class="row"><label>${label}</label><div class="seg" id="${id}">`+
+    list.map(([v,n,tip])=>`<button data-v="${v}" title="${tip||n}" class="${String(cur)===v?'on':''}">${n}</button>`).join("")+`</div></div>`;
   el.innerHTML=`
-    <div class="row"><label>文字</label><input type="text" id="be_text" value="${b.text.replace(/"/g,'&quot;')}"></div>
-    <div class="row"><label>大きさ <span class="val" id="be_sizeV">${Math.round(b.size)}</span></label><input type="range" id="be_size" min="30" max="320" value="${Math.round(b.size)}"></div>
-    <div class="row"><label>整列</label><div class="seg" id="be_align">
-      <button data-v="l" class="${b.align==='l'?'on':''}">左</button><button data-v="c" class="${b.align==='c'?'on':''}">中</button><button data-v="r" class="${b.align==='r'?'on':''}">右</button></div></div>
-    <div class="row"><label>向き</label><div class="seg" id="be_vert">
-      <button data-v="0" class="${!b.vertical?'on':''}">横書き</button><button data-v="1" class="${b.vertical?'on':''}">縦書き</button></div></div>
-    <div class="row"><label>色</label><div class="cwrap">
+    <div class="row"><input type="text" id="be_text" value="${b.text.replace(/&/g,'&amp;').replace(/"/g,'&quot;')}" placeholder="文字を入力"></div>
+    <div class="row"><label>書体</label><div class="fontgrid" id="be_font">${FONT_LIST.map(([k,n])=>
+      `<button data-v="${k}" title="${n}" class="${b.font===k?'on':''}"><i></i><small>${n}</small></button>`).join("")}</div></div>
+    <div class="row"><label>飾り</label><div class="stylegrid" id="be_fx">${STYLES.map(([k,n])=>
+      `<button data-v="${k}" title="${n}" class="${b.fx===k?'on':''}"><canvas width="104" height="72"></canvas><small>${n}</small></button>`).join("")}</div></div>
+    <div class="row"><label>色</label><div class="chips" id="be_sets"></div>
+      <div class="cwrap" style="margin-top:9px">
       <div class="ci"><input type="color" id="be_color" value="${b.color}"><small>文字</small></div>
-      <div class="ci"><input type="color" id="be_oc" value="${b.oc}"><small>フチ</small></div></div></div>
-    <div class="row"><label>フェード（透明へ）</label><div class="seg" id="be_fade">
-      <button data-v="none" class="${(b.fade||'none')==='none'?'on':''}">なし</button>
-      <button data-v="bottom" class="${b.fade==='bottom'?'on':''}">下</button>
-      <button data-v="top" class="${b.fade==='top'?'on':''}">上</button>
-      <button data-v="left" class="${b.fade==='left'?'on':''}">左</button>
-      <button data-v="right" class="${b.fade==='right'?'on':''}">右</button></div></div>
-    <div class="row"><label>文字の質感</label><div class="chips" id="be_tex">${texChipsHtml}</div></div>
-    <div class="fold" id="be_more"><button class="foldhead">書体・字間・フチ影 <span class="arr">▸</span></button><div class="foldbody">
-      <div class="row" style="margin-top:10px"><label>書体</label><div class="seg wrap" id="be_font">
-        <button data-v="gothic" class="${b.font==='gothic'?'on':''}">極太</button>
-        <button data-v="mincho" class="${b.font==='mincho'?'on':''}">明朝</button>
-        <button data-v="round" class="${b.font==='round'?'on':''}">丸</button>
-        <button data-v="serifIt" class="${b.font==='serifIt'?'on':''}">欧文斜</button>
-        <button data-v="fashion" class="${b.font==='fashion'?'on':''}">欧文セリフ</button>
-        <button data-v="script" class="${b.font==='script'?'on':''}">筆記体</button>
-        <button data-v="pop" class="${b.font==='pop'?'on':''}">まるポップ</button>
-        <button data-v="hosoMincho" class="${b.font==='hosoMincho'?'on':''}">細明朝</button></div></div>
+      <div class="ci"><input type="color" id="be_oc" value="${b.oc}"><small>飾り</small></div></div></div>
+    <div class="row"><label>大きさ <span class="val" id="be_sizeV">${Math.round(b.size)}</span></label><input type="range" id="be_size" min="30" max="320" value="${Math.round(b.size)}"></div>
+    <div class="row"><label>傾き <span class="val" id="be_rotV">${b.rot||0}°</span></label><input type="range" id="be_rot" min="-30" max="30" value="${b.rot||0}"></div>
+    ${seg_("be_vert","向き",[["0","横書き"],["1","縦書き"]],b.vertical?"1":"0")}
+    <div class="fold" id="be_more"><button class="foldhead">細かく <span class="arr">▸</span></button><div class="foldbody">
+      <div style="height:10px"></div>
+      ${seg_("be_align","そろえ",[["l","左"],["c","中"],["r","右"]],b.align)}
       <div class="row"><label>字間 <span class="val" id="be_spV">${b.spacing}</span></label><input type="range" id="be_sp" min="0" max="120" value="${b.spacing}"></div>
-      <div class="row"><label>フチ・影</label><div class="seg" id="be_fx">
-        <button data-v="none" class="${b.fx==='none'?'on':''}">なし</button>
-        <button data-v="outline" class="${b.fx==='outline'?'on':''}">フチ</button>
-        <button data-v="shadow" class="${b.fx==='shadow'?'on':''}">影</button>
-        <button data-v="both" class="${b.fx==='both'?'on':''}">両方</button></div></div>
+      ${seg_("be_fade","消えていく向き",[["none","なし"],["bottom","下"],["top","上"],["left","左"],["right","右"]],b.fade||"none")}
+      <div class="row"><label>質感</label><div class="chips" id="be_tex">${TEXES.map(([n,v])=>`<button class="chip ${(b.tex||'none')===v?'on':''}" data-v="${v}">${n}</button>`).join("")}</div></div>
     </div></div>
-    <div class="row"><button class="btn ghost full" id="be_del">この文字を削除</button></div>`;
-  // wire
+    <div class="row" style="margin-top:14px"><button class="btn ghost full" id="be_del">🗑 この文字を削除</button></div>`;
+  // 書体の見本は、今の文字で見せる
+  const sample=()=>{const s=[...(b.text||"")].slice(0,3).join("")||"あA";
+    el.querySelectorAll("#be_font button").forEach(btn=>{const i=btn.querySelector("i");
+      i.textContent=s;i.style.font=fontStr({font:btn.dataset.v,size:19});});};
+  const styles=()=>{el.querySelectorAll("#be_fx button").forEach(btn=>{const c=btn.querySelector("canvas"),g=c.getContext("2d");
+    const o=Object.assign({},b,{fx:btn.dataset.v,size:44});g.clearRect(0,0,104,72);g.fillStyle="#9fb6c4";g.fillRect(0,0,104,72);
+    g.font=fontStr(o);const ch=[...(b.text||"")][0]||"あ",w=g.measureText(ch).width;
+    paintText(g,o,[[ch,52-w/2,52]],{x:52-w/2,y:12,w,h:52});});};
+  const redraw=()=>{sample();styles();if(document.fonts&&GFONTS[b.font])document.fonts.load(fontStr(b),b.text||"あ").then(styles,()=>{});};
+  redraw();
+  const pick=(id,fn)=>{const w=$(id);w.querySelectorAll("button").forEach(btn=>btn.onclick=()=>{
+    w.querySelectorAll("button").forEach(z=>z.classList.toggle("on",z===btn));fn(btn.dataset.v);render();});};
   $("be_more").querySelector(".foldhead").onclick=()=>$("be_more").classList.toggle("open");
-  $("be_text").oninput=e=>{b.text=e.target.value;render();buildBlockTabs();};
+  $("be_text").oninput=e=>{b.text=e.target.value;render();buildBlockTabs();redraw();};
   $("be_size").oninput=e=>{b.size=+e.target.value;$("be_sizeV").textContent=e.target.value;render();};
+  $("be_rot").oninput=e=>{b.rot=+e.target.value;$("be_rotV").textContent=e.target.value+"°";render();};
   $("be_sp").oninput=e=>{b.spacing=+e.target.value;$("be_spV").textContent=e.target.value;render();};
-  $("be_color").oninput=e=>{b.color=e.target.value;render();};
-  $("be_oc").oninput=e=>{b.oc=e.target.value;render();};
-  $("be_align").querySelectorAll("button").forEach(btn=>btn.onclick=()=>{$("be_align").querySelectorAll("button").forEach(z=>z.classList.remove("on"));btn.classList.add("on");b.align=btn.dataset.v;render();});
-  $("be_vert").querySelectorAll("button").forEach(btn=>btn.onclick=()=>{$("be_vert").querySelectorAll("button").forEach(z=>z.classList.remove("on"));btn.classList.add("on");b.vertical=btn.dataset.v==="1";render();});
-  $("be_font").querySelectorAll("button").forEach(btn=>btn.onclick=()=>{$("be_font").querySelectorAll("button").forEach(z=>z.classList.remove("on"));btn.classList.add("on");b.font=btn.dataset.v;render();});
-  $("be_fx").querySelectorAll("button").forEach(btn=>btn.onclick=()=>{$("be_fx").querySelectorAll("button").forEach(z=>z.classList.remove("on"));btn.classList.add("on");b.fx=btn.dataset.v;render();});
-  $("be_fade").querySelectorAll("button").forEach(btn=>btn.onclick=()=>{$("be_fade").querySelectorAll("button").forEach(z=>z.classList.remove("on"));btn.classList.add("on");b.fade=btn.dataset.v;render();});
-  $("be_tex").querySelectorAll(".chip").forEach(btn=>btn.onclick=()=>{$("be_tex").querySelectorAll(".chip").forEach(z=>z.classList.remove("on"));btn.classList.add("on");b.tex=btn.dataset.v;render();});
+  $("be_color").oninput=e=>{b.color=e.target.value;render();styles();};
+  $("be_oc").oninput=e=>{b.oc=e.target.value;render();styles();};
+  TEXTCOLORS.forEach(([a,o])=>{const d=document.createElement("button");d.className="dotc";d.title="この色にする";
+    d.style.background=a;d.style.boxShadow=`inset 0 0 0 7px ${o}`;
+    d.onclick=()=>{b.color=a;b.oc=o;$("be_color").value=a;$("be_oc").value=o;render();styles();};$("be_sets").appendChild(d);});
+  pick("be_font",v=>{b.font=v;redraw();});
+  pick("be_fx",v=>{b.fx=v;});
+  pick("be_vert",v=>b.vertical=v==="1");
+  pick("be_align",v=>b.align=v);
+  pick("be_fade",v=>b.fade=v);
+  pick("be_tex",v=>b.tex=v);
   $("be_del").onclick=()=>{S.text.blocks=S.text.blocks.filter(x=>x.id!==b.id);selId=S.text.blocks.length?S.text.blocks[S.text.blocks.length-1].id:null;buildBlockTabs();renderEditor();render();};
 }
-
 /* ---- layout presets ---- */
 const LAYOUTS={
   "左下：ラベル＋大見出し":()=>[
@@ -2415,6 +2488,7 @@ function setLook(p,name){
   const pp=p.pat||(name&&PRESET_PAT[name]);
   if(pp&&pp.type&&pp.type!=="none"){S.room.pat=pp.type;S.room.patAmt=pp.amt;S.room.patColor=pp.color;}
   else{S.room.pat="none";}
+  S.room.patScale=1;S.room.patArea="all";
   const tl=name&&PRESET_TL[name];
   if(tl&&LAYOUTS[tl]){S.text.blocks=LAYOUTS[tl]();selId=S.text.blocks[0].id;}}
 function applyPreset(p,name){setLook(p,name);syncAll();}function syncUI(){
@@ -2531,9 +2605,10 @@ function snapshot(){return JSON.stringify({room:clean(S.room),roomImg:imgId(S.ro
 function syncAll(){
   syncUI();
   [["zoom",S.room.zoom],["edgeBlur",S.room.edgeBlur],["bri",S.room.bri],["con",S.room.con],["sat",S.room.sat],["warm",S.room.warm],
-   ["margin",S.room.margin],["fadeAmt",S.room.fadeAmt]].forEach(([id,v])=>{const el=$(id),l=$(id+"V");
+   ["margin",S.room.margin],["fadeAmt",S.room.fadeAmt],["patScale",S.room.patScale||1]].forEach(([id,v])=>{const el=$(id),l=$(id+"V");
     if(el)el.value=Math.round(v*100);if(l)l.textContent=Math.round(v*100)+"%";});
   if($("bgAng"))$("bgAng").value=S.bg.ang;if($("bgAngV"))$("bgAngV").textContent=S.bg.ang+"°";
+  $("patAreaSeg").querySelectorAll("button").forEach(b=>b.classList.toggle("on",b.dataset.v===(S.room.patArea||"all")));
   const fs=$("fadeSeg");if(fs)fs.querySelectorAll("button").forEach(b=>b.classList.toggle("on",b.dataset.v===S.room.fade));
   buildBlockTabs();renderEditor();buildCharList();refreshGallery();render();}
 function bumpUid(){S.text.blocks.forEach(b=>{uid=Math.max(uid,+String(b.id).slice(1)||0);});}
@@ -2607,8 +2682,14 @@ cv.addEventListener("click",e=>{if(S.room.img)return;const p=toCanvas(e);
   if(!S.people.some(c=>hit(c._box,p))&&!S.text.blocks.some(b=>hit(b._box,p)))$("roomFile").click();});
 
 /* ---- ホイールで写真を拡大 ---- */
-cv.addEventListener("wheel",e=>{if(!S.room.img)return;e.preventDefault();
-  zoomRoom(S.room.zoom*(e.deltaY<0?1.06:1/1.06),toCanvas(e));},{passive:false});
+cv.addEventListener("wheel",e=>{const p=toCanvas(e),k=e.deltaY<0?1.06:1/1.06;
+  const c=[...S.people].reverse().find(c=>hit(c._box,p));
+  if(c){e.preventDefault();c.scale=clamp(c.scale*k,0.2,1.8);buildCharList();render();return;}
+  const b=[...S.text.blocks].reverse().find(b=>hit(b._box,p));
+  if(b){e.preventDefault();b.size=clamp(Math.round(b.size*k),30,320);
+    if(selId!==b.id){selId=b.id;buildBlockTabs();renderEditor();}else if($("be_size")){$("be_size").value=b.size;$("be_sizeV").textContent=b.size;}
+    render();return;}
+  if(!S.room.img)return;e.preventDefault();zoomRoom(S.room.zoom*k,p);},{passive:false});
 
 /* ---- いつものデザイン ---- */
 let designs=[];

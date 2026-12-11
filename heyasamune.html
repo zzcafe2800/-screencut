@@ -383,6 +383,29 @@
   .mineAdd{border:2px dashed var(--accent-soft);border-radius:10px;background:#fff;color:var(--blue-d);font:inherit;font-size:20px;cursor:pointer;min-height:58px}
   .mineAdd span{display:block;font-size:10px}
   .mineAdd:hover{border-color:var(--blue)}
+  .tab{display:flex;flex-direction:column;align-items:center;gap:3px;font-size:11px}
+  .tab svg{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+  .tab.on svg{color:var(--blue)}
+  .ic{display:block;width:32px;height:22px;margin:0 auto;border:1.5px solid currentColor;border-radius:2px;position:relative;overflow:hidden}
+  .sh-round{border-radius:7px}.sh-circle{width:23px;height:23px;border-radius:50%}.sh-arch{width:24px;height:24px;border-radius:12px 12px 2px 2px}
+  .gr-none::after{content:"";position:absolute;left:-4px;top:9px;width:38px;border-top:1.5px solid currentColor;transform:rotate(-34deg)}
+  .gr-bottom{background:linear-gradient(transparent 30%,currentColor)}
+  .gr-top{background:linear-gradient(currentColor,transparent 70%)}
+  .gr-both{background:linear-gradient(currentColor,transparent 40%,transparent 60%,currentColor)}
+  .gr-vignette{box-shadow:inset 0 0 9px 3px currentColor}
+  .arrows{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+  .arrows .btn{font-size:18px;padding:0}
+  .topBtns{position:absolute;top:14px;right:16px;z-index:6;display:flex;gap:8px}
+  .topBtns .pvbtn{position:static;height:40px;font-size:13px}
+  .topBtns .pvbtn.save{background:var(--blue);border-color:var(--blue);color:#fff;font-weight:700;padding:0 22px}
+  .hint{display:flex;flex-wrap:wrap;justify-content:center;gap:6px 18px}
+  .gal.g2c{display:grid;grid-template-columns:1fr 1fr;gap:9px}
+  .look canvas{width:100%;display:block;border-radius:6px;aspect-ratio:16/9}
+  .patc{width:46px;height:46px;border-radius:10px;border:1px solid var(--line);background:#fff;padding:3px;cursor:pointer}
+  .patc canvas{width:100%;height:100%;display:block;border-radius:7px}
+  .patc.on{border-color:var(--blue);box-shadow:0 0 0 2px var(--accent-soft)}
+  .dotc{width:34px;height:34px;border-radius:50%;border:1px solid var(--line);cursor:pointer;padding:0}
+  .dotc:hover{border-color:var(--blue);box-shadow:0 0 0 2px var(--accent-soft)}
 </style>
 </head>
 <body>
@@ -390,12 +413,15 @@
 <div class="stage">
   <div class="canvas-wrap">
     <canvas id="c" width="1920" height="1080"></canvas>
-    <div class="hint">ドラッグ：移動　／　ホイール・2本指：写真を拡大　／　Ctrl+V：写真を貼る　／　Ctrl+Z：戻る</div>
+    <div class="hint"><span>✋ ドラッグで移動</span><span>🔍 ホイール・2本指で拡大</span><span>📋 Ctrl+V で貼る</span><span>↶ Ctrl+Z で戻る</span></div>
   </div>
   <div class="histBtns">
     <button id="undoBtn" title="戻る (Ctrl+Z)">↶</button><button id="redoBtn" title="進む (Ctrl+Y)">↷</button>
   </div>
-  <button id="pvBtn" class="pvbtn">✦ プレビュー</button>
+  <div class="topBtns">
+    <button id="pvBtn" class="pvbtn" title="ゲーム内でどう見えるか">👁 プレビュー</button>
+    <button id="saveTop" class="pvbtn save" title="PNG 1920×1080">⬇ 保存</button>
+  </div>
 </div>
 <div class="miniPv" id="miniPv" title="クリックでフルプレビュー">
   <canvas id="miniC" width="350" height="200"></canvas>
@@ -408,59 +434,58 @@
     <div class="bSub">room thumbnail atelier</div>
   </div>
   <div class="tabs" id="tabs">
-    <button class="tab on" data-t="room"><b>1</b>部屋</button>
-    <button class="tab" data-t="frame"><b>2</b>枠</button>
-    <button class="tab" data-t="text"><b>3</b>文字</button>
-    <button class="tab" data-t="people"><b>4</b>人物</button>
-    <button class="tab" data-t="finish"><b>5</b>仕上げ</button>
+    <button class="tab on" data-t="room"><svg viewBox="0 0 24 24"><path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/><path d="M10 20v-6h4v6"/></svg><span>部屋</span></button>
+    <button class="tab" data-t="frame"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><rect x="7" y="8" width="10" height="8"/></svg><span>枠</span></button>
+    <button class="tab" data-t="text"><svg viewBox="0 0 24 24"><path d="M5 6V4h14v2"/><path d="M12 4v16"/><path d="M9 20h6"/></svg><span>文字</span></button>
+    <button class="tab" data-t="people"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.5 3.6-7 8-7s8 2.5 8 7"/></svg><span>人物</span></button>
+    <button class="tab" data-t="finish"><svg viewBox="0 0 24 24"><path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.200 9.500l6.100-.900z"/></svg><span>仕上げ</span></button>
   </div>
   <div class="body">
 
     <!-- EASY (おまかせ) -->
     <div class="pane" data-p="easy">
-      <div class="tiny">① 写真をえらぶ → ② 雰囲気をタップ → ③ 右上「✦ プレビュー」で確認</div>
-      <div class="row"><button class="btn primary full" id="easyImg">部屋の画像をえらぶ</button></div>
+      <div class="row"><button class="btn primary full" id="easyImg">📷 写真をえらぶ</button></div>
       <div class="mine"></div>
       <div id="easyPresets"></div>
       <hr>
-      <div class="row"><button class="btn full" id="sfl1">🎲 おまかせシャッフル（かぶらない一枚に）</button></div>
-      <div class="row"><button class="btn full" id="toCustom">じぶんで細かく調整する（カスタムへ）</button></div>
-      <div class="row"><button class="btn ghost full" id="easyDl">PNGで保存（1920×1080）</button></div>
+      <div class="row"><button class="btn full" id="sfl1">🎲 シャッフル</button></div>
+      <div class="row"><button class="btn full" id="toCustom">🔧 細かく調整</button></div>
+      <div class="row"><button class="btn ghost full" id="easyDl" title="PNG 1920×1080">⬇ 保存</button></div>
     </div>
 
     <!-- ROOM -->
     <div class="pane on" data-p="room">
-      <div class="row"><button class="btn primary full" id="roomBtn">部屋の画像をえらぶ</button>
+      <div class="row"><button class="btn primary full" id="roomBtn">📷 写真をえらぶ</button>
         <input type="file" id="roomFile" accept="image/*" class="hidden"></div>
-      <div class="row"><label>形（四角＝全面 / 他＝窓型で下地が出る）</label>
+      <div class="row"><label title="四角以外は窓の形になって、まわりに下地の色が出る">形</label>
         <div class="seg" id="shapeSeg">
-          <button data-v="rect" class="on">四角</button><button data-v="round">角丸</button>
-          <button data-v="circle">丸</button><button data-v="arch">アーチ窓</button></div></div>
+          <button data-v="rect" class="on" title="四角"><i class="ic"></i></button><button data-v="round" title="角丸"><i class="ic sh-round"></i></button>
+          <button data-v="circle" title="丸"><i class="ic sh-circle"></i></button><button data-v="arch" title="アーチ窓"><i class="ic sh-arch"></i></button></div></div>
       <div class="row"><label>ズーム <span class="val" id="zoomV">100%</span></label><input type="range" id="zoom" min="100" max="260" value="100"></div>
       <div class="row"><label>まわりぼかし <span class="val" id="edgeBlurV">0%</span></label><input type="range" id="edgeBlur" min="0" max="100" value="0"></div>
 
       <div class="fold open" id="foldScrim">
-        <button class="foldhead">暗がり（文字を読みやすく） <span class="arr">▸</span></button>
+        <button class="foldhead">🌙 暗がり <span class="arr">▸</span></button>
         <div class="foldbody">
-          <div class="row" style="margin-top:10px"><label>位置</label>
+          <div class="row" style="margin-top:10px">
             <div class="seg" id="scrimSeg">
-              <button data-v="none" class="on">なし</button><button data-v="bottom">下</button>
-              <button data-v="top">上</button><button data-v="both">上下</button><button data-v="vignette">周囲</button></div></div>
+              <button data-v="none" class="on" title="なし"><i class="ic gr-none"></i></button><button data-v="bottom" title="下を暗く"><i class="ic gr-bottom"></i></button>
+              <button data-v="top" title="上を暗く"><i class="ic gr-top"></i></button><button data-v="both" title="上下を暗く"><i class="ic gr-both"></i></button><button data-v="vignette" title="まわりを暗く"><i class="ic gr-vignette"></i></button></div></div>
           <div class="row"><label>強さ <span class="val" id="scrimAmtV">45%</span></label><input type="range" id="scrimAmt" min="0" max="100" value="45"></div>
-          <div class="row"><label>色</label><div class="cwrap"><div class="ci"><input type="color" id="scrimColor" value="#0a0806"><small>暗がりの色</small></div></div></div>
+          <div class="row"><label>色</label><div class="cwrap"><div class="ci"><input type="color" id="scrimColor" value="#0a0806"></div></div></div>
         </div>
       </div>
 
       <div class="fold" id="foldPat">
-        <button class="foldhead">模様（うっすら重ねる） <span class="arr">▸</span></button>
+        <button class="foldhead">🔷 模様 <span class="arr">▸</span></button>
         <div class="foldbody">
           <div class="row" style="margin-top:10px"><div class="chips" id="patChips"></div></div>
           <div class="row"><label>濃さ <span class="val" id="patAmtV">22%</span></label><input type="range" id="patAmt" min="0" max="80" value="22"></div>
-          <div class="row"><label>模様の色</label><div class="cwrap"><div class="ci"><input type="color" id="patColor" value="#ffffff"><small>色</small></div></div></div>
+          <div class="row"><label>色</label><div class="cwrap"><div class="ci"><input type="color" id="patColor" value="#ffffff"></div></div></div>
         </div>
       </div>
       <div class="fold" id="foldColor">
-        <button class="foldhead">写真の色味 <span class="arr">▸</span></button>
+        <button class="foldhead">🎨 色味 <span class="arr">▸</span></button>
         <div class="foldbody">
           <div class="row" style="margin-top:10px"><div class="chips" id="filterChips"></div></div>
           <div class="row"><label>明るさ <span class="val" id="briV">100%</span></label><input type="range" id="bri" min="40" max="170" value="100"></div>
@@ -471,41 +496,40 @@
       </div>
 
       <div class="fold" id="foldPos">
-        <button class="foldhead">位置・余白・フェード <span class="arr">▸</span></button>
+        <button class="foldhead">↔ 位置・ぼかし <span class="arr">▸</span></button>
         <div class="foldbody">
-          <div class="grid g2 row" style="margin-top:10px">
-            <button class="btn" id="roomL">← 左</button><button class="btn" id="roomR">右 →</button>
-            <button class="btn" id="roomU">↑ 上</button><button class="btn" id="roomD">↓ 下</button></div>
-          <div class="row"><label>窓型の余白 <span class="val" id="marginV">6%</span></label><input type="range" id="margin" min="0" max="22" value="6"></div>
-          <div class="row"><label>一部フェード</label>
+          <div class="arrows row" style="margin-top:10px">
+            <button class="btn" id="roomL" title="左へ">←</button><button class="btn" id="roomU" title="上へ">↑</button>
+            <button class="btn" id="roomD" title="下へ">↓</button><button class="btn" id="roomR" title="右へ">→</button></div>
+<div class="row"><label>余白 <span class="val" id="marginV">6%</span></label><input type="range" id="margin" min="0" max="22" value="6"></div>
+          <div class="row"><label>フェード</label>
             <div class="seg" id="fadeSeg">
-              <button data-v="none" class="on">なし</button><button data-v="bottom">下</button>
-              <button data-v="top">上</button><button data-v="vignette">周囲</button></div></div>
-          <div class="row"><label>フェード強さ <span class="val" id="fadeAmtV">50%</span></label><input type="range" id="fadeAmt" min="0" max="100" value="50"></div>
+              <button data-v="none" class="on" title="なし"><i class="ic gr-none"></i></button><button data-v="bottom" title="下"><i class="ic gr-bottom"></i></button>
+              <button data-v="top" title="上"><i class="ic gr-top"></i></button><button data-v="vignette" title="まわり"><i class="ic gr-vignette"></i></button></div></div>
+          <div class="row"><label>強さ <span class="val" id="fadeAmtV">50%</span></label><input type="range" id="fadeAmt" min="0" max="100" value="50"></div>
         </div>
       </div>
     </div>
 
     <!-- FRAME -->
     <div class="pane" data-p="frame">
-      <div class="tiny">写真の上に薄く重なる枠。端からの距離で内側に寄せられる。遠目なら太め推奨。</div>
       <div id="gal"></div>
       <hr>
       <div class="row"><label>太さ <span class="val" id="thickV">2%</span></label><input type="range" id="thick" min="1" max="14" value="2"></div>
-      <div class="row"><label>端からの距離 <span class="val" id="insetV">1%</span></label><input type="range" id="inset" min="0" max="12" value="1"></div>
-      <div class="row"><label>枠の色</label>
+      <div class="row"><label title="枠を内側に寄せる">内側へ <span class="val" id="insetV">1%</span></label><input type="range" id="inset" min="0" max="12" value="1"></div>
+      <div class="row"><label>色</label>
         <div class="cwrap">
           <div class="ci"><input type="color" id="fc1" value="#f3ece0"><small>メイン</small></div>
           <div class="ci"><input type="color" id="fc2" value="#c8783c"><small>飾り・サブ</small></div></div>
         <div class="pal" id="framePal"></div></div>
-      <div class="row"><label>おすすめ配色</label><div class="chips" id="comboChips"></div></div>
-      <div class="row"><label>質感テクスチャ</label><div class="chips" id="texChips"></div></div>
-      <div class="row"><label>線のタッチ</label><div class="chips" id="lineChips"></div></div>
+      <div class="row"><label>おすすめの色</label><div class="chips" id="comboChips"></div></div>
+      <div class="row"><label>質感</label><div class="chips" id="texChips"></div></div>
+      <div class="row"><label>線</label><div class="chips" id="lineChips"></div></div>
     </div>
 
     <!-- TEXT (multi-block) -->
     <div class="pane" data-p="text">
-      <div class="row"><label>レイアウト見本（タップで一発配置）</label><div class="chips" id="layoutChips"></div></div>
+      <div class="row"><label title="タップで文字を配置">並べ方</label><div class="gal g2c" id="layoutChips"></div></div>
       <hr>
       <div class="blocktabs" id="blockTabs"></div>
       <div id="blockEditor"></div>
@@ -513,8 +537,7 @@
 
     <!-- PEOPLE -->
     <div class="pane" data-p="people">
-      <div class="tiny">店長・一緒に写る人を手前に。あとから何人でも。背景透過PNG推奨。</div>
-      <div class="row"><button class="btn primary full" id="addChar">＋ 人物を追加</button>
+      <div class="row"><button class="btn primary full" id="addChar" title="何人でも追加できる。背景が透明なPNGがおすすめ">＋ 人物を追加</button>
         <input type="file" id="charFile" accept="image/*" class="hidden"></div>
       <div class="charlist" id="charList"></div>
     </div>
@@ -522,10 +545,9 @@
     <!-- FINISH -->
     <div class="pane" data-p="finish">
       <div class="mine"></div>
-      <div class="tiny">雰囲気プリセット（枠・色・暗がりを一気に）。文字配置は「文字」タブのレイアウト見本で。</div>
       <div class="row"><div id="presets"></div></div>
       <div class="fold" id="foldBg">
-        <button class="foldhead">下地（窓型の余白に出る色） <span class="arr">▸</span></button>
+        <button class="foldhead">🖌 下地の色 <span class="arr">▸</span></button>
         <div class="foldbody">
           <div class="row" style="margin-top:10px"><label>種類</label>
             <div class="seg" id="bgTypeSeg"><button data-v="solid" class="on">べた</button><button data-v="grad">グラデ</button></div></div>
@@ -538,8 +560,8 @@
         </div>
       </div>
       <hr>
-      <div class="row"><button class="btn full" id="sfl2">🎲 おまかせシャッフル</button></div>
-      <div class="row"><button class="btn primary full" id="dl">PNGで保存（1920×1080）</button></div>
+      <div class="row"><button class="btn full" id="sfl2">🎲 シャッフル</button></div>
+      <div class="row"><button class="btn primary full" id="dl" title="PNG 1920×1080">⬇ 保存</button></div>
       <div class="row"><button class="btn ghost full" id="reset">最初からやり直す</button></div>
     </div>
 
@@ -1688,7 +1710,7 @@ function render(){
       bg2.globalCompositeOperation="source-over";
       ctx.drawImage(bc,0,0);}}
   else{ctx.fillStyle="#cdbfae";ctx.fillRect(pr.x,pr.y,pr.w,pr.h);ctx.fillStyle="#9a8a76";
-    ctx.font="600 60px sans-serif";ctx.textAlign="center";ctx.textBaseline="middle";ctx.fillText("ここに部屋画像",pr.x+pr.w/2,pr.y+pr.h/2);}
+    ctx.font="600 60px sans-serif";ctx.textAlign="center";ctx.textBaseline="middle";ctx.fillText("📷 クリックして写真を入れる",pr.x+pr.w/2,pr.y+pr.h/2);}
   applyFade(pr);
   if(S.room.pat!=="none"&&S.room.patAmt>0){ctx.save();ctx.globalAlpha=S.room.patAmt;
     ctx.fillStyle=ctx.createPattern(patTile(S.room.pat,S.room.patColor),"repeat");
@@ -1853,14 +1875,10 @@ const COMBOS=[
  ["墨","#1c1714","#8a857f"],["フィルム","#111111","#f5f5f0"],["ネオン青","#5ad1ff","#ffffff"]
 ];
 function buildCombos(){const el=$("comboChips");COMBOS.forEach(([name,a,b])=>{
-  const btn=document.createElement("button");btn.className="chip";
-  btn.style.display="inline-flex";btn.style.alignItems="center";btn.style.gap="6px";
-  const sw=document.createElement("span");
-  sw.style.cssText=`width:16px;height:16px;border-radius:5px;border:1px solid rgba(0,0,0,.15);background:linear-gradient(135deg,${a} 50%,${b} 50%)`;
-  btn.appendChild(sw);btn.appendChild(document.createTextNode(name));
+  const btn=document.createElement("button");btn.className="dotc";btn.title=name;
+  btn.style.background=`linear-gradient(135deg,${a} 50%,${b} 50%)`;
   btn.onclick=()=>{S.frame.c1=a;S.frame.c2=b;$("fc1").value=a;$("fc2").value=b;refreshGallery();render();};
   el.appendChild(btn);});}
-
 // texture & line-touch chips
 const TEXES=[["べた","none"],["紙","paper"],["ざらざら","grain"],["金属光沢","foil"],["水彩","water"],["木目","wood"],["リネン","linen"],["ラメ","glitter"],["網点","halftone"],["ホロ","holo"]];
 const LINETOUCH=[["ふつう","normal"],["鉛筆","pencil"],["かすれ筆","brush"],["スケッチ","sketch"],["破線タッチ","dashed"],["点線タッチ","stipple"]];
@@ -1873,15 +1891,41 @@ const PATS=[["なし","none"],["方眼","grid"],["斜線","diag"],["ドット","
 function buildTexLine(){
   buildChipGroup("texChips",TEXES,()=>S.frame.tex,v=>S.frame.tex=v);
   buildChipGroup("lineChips",LINETOUCH,()=>S.frame.line,v=>S.frame.line=v);
-  buildChipGroup("patChips",PATS,()=>S.room.pat,v=>S.room.pat=v);}
+  buildChipGroup("patChips",PATS,()=>S.room.pat,v=>S.room.pat=v);
+  document.querySelectorAll("#patChips .chip").forEach(b=>{b.title=b.textContent;b.className=b.className.replace("chip","chip patc");b.textContent="";
+    const c=document.createElement("canvas");c.width=c.height=80;const g=c.getContext("2d");g.fillStyle="#8fa9b8";g.fillRect(0,0,80,80);
+    if(b.dataset.v==="none"){g.strokeStyle="#fff";g.lineWidth=5;g.beginPath();g.moveTo(18,62);g.lineTo(62,18);g.stroke();}
+    else{g.fillStyle=g.createPattern(patTile(b.dataset.v,"#ffffff"),"repeat");g.fillRect(0,0,80,80);}
+    b.appendChild(c);});}
 
 // filter chips
 const FILTERS={"そのまま":[1,1,1,0],"明るく":[1.18,1.02,1.05,0.04],"あたたかい":[1.05,1,1.06,0.4],"シック":[0.95,1.12,0.8,0.12],"くっきり":[1.04,1.18,1.15,0]};
-function buildFilters(){const el=$("filterChips");Object.keys(FILTERS).forEach(k=>{const b=document.createElement("button");b.className="chip";b.textContent=k;
-  b.onclick=()=>{const[br,co,sa,wa]=FILTERS[k];S.room.bri=br;S.room.con=co;S.room.sat=sa;S.room.warm=wa;
-    $("bri").value=br*100;$("con").value=co*100;$("sat").value=sa*100;$("warm").value=wa*100;
-    $("briV").textContent=Math.round(br*100)+"%";$("conV").textContent=Math.round(co*100)+"%";$("satV").textContent=Math.round(sa*100)+"%";$("warmV").textContent=Math.round(wa*100)+"%";render();};el.appendChild(b);});}
+function buildFilters(){const el=$("filterChips");el.className="gal";Object.keys(FILTERS).forEach(k=>{
+  const[br,co,sa,wa]=FILTERS[k];
+  const b=lookButton(k,k,c=>{const g=c.getContext("2d"),img=S.room.img;g.clearRect(0,0,c.width,c.height);
+    g.filter=`brightness(${br}) contrast(${co}) saturate(${sa}) sepia(${wa})`;
+    if(img){const s=Math.max(c.width/img.width,c.height/img.height);g.drawImage(img,(c.width-img.width*s)/2,(c.height-img.height*s)/2,img.width*s,img.height*s);}
+    else{const gr=g.createLinearGradient(0,0,c.width,c.height);gr.addColorStop(0,"#d9b48f");gr.addColorStop(1,"#6f8fa8");g.fillStyle=gr;g.fillRect(0,0,c.width,c.height);}
+    g.filter="none";});
+  b.onclick=()=>{S.room.bri=br;S.room.con=co;S.room.sat=sa;S.room.warm=wa;syncAll();};el.appendChild(b);});}
 
+/* ---- 見本の絵: 画面に見えたものから順に描く ---- */
+const thumbQueue=[];let thumbBusy=false;
+const thumbSeen=new IntersectionObserver(list=>list.forEach(x=>{x.target._shown=x.isIntersecting;if(x.isIntersecting)queueThumb(x.target);}));
+function queueThumb(c){if(c._img===S.room.img||thumbQueue.includes(c))return;thumbQueue.push(c);
+  if(!thumbBusy){thumbBusy=true;setTimeout(drawThumbs,30);}}
+function drawThumbs(){const c=thumbQueue.shift();if(c){c._img=S.room.img;c._draw(c);}
+  if(thumbQueue.length)setTimeout(drawThumbs,16);else thumbBusy=false;}
+function refreshThumbs(){document.querySelectorAll(".look canvas").forEach(c=>{if(c._shown)queueThumb(c);});}
+function lookButton(title,caption,draw){const b=document.createElement("div");b.className="swatch look";b.title=title;
+  const c=document.createElement("canvas");c.width=240;c.height=135;c._draw=draw;b.appendChild(c);
+  if(caption){const s=document.createElement("span");s.textContent=caption;b.appendChild(s);}
+  thumbSeen.observe(c);return b;}
+function lookDraw(change){return c=>{
+  const keep={room:Object.assign({},S.room),scrim:Object.assign({},S.scrim),frame:Object.assign({},S.frame),bg:Object.assign({},S.bg),blocks:S.text.blocks,sel:selId,ex:exporting};
+  change();exporting=true;selId=null;render();c.getContext("2d").drawImage(cv,0,0,c.width,c.height);
+  Object.assign(S.room,keep.room);Object.assign(S.scrim,keep.scrim);Object.assign(S.frame,keep.frame);Object.assign(S.bg,keep.bg);S.text.blocks=keep.blocks;selId=keep.sel;
+  render();exporting=keep.ex;};}
 // gallery
 function miniRegion(){return{x:9,y:9,w:150,h:78};}
 function buildGallery(){const root=$("gal");root.innerHTML="";
@@ -1912,7 +1956,7 @@ function loadImg(e,cb){const f=e.target.files[0];if(!f)return;const img=new Imag
 // room image (this wiring was missing in v0.3 → fixed)
 on("roomBtn","click",()=>$("roomFile").click());
 on("roomFile","change",e=>loadImg(e,setRoom));
-function setRoom(img){S.room.img=img;S.room.zoom=1;S.room.ox=0;S.room.oy=0;$("zoom").value=100;$("zoomV").textContent="100%";render();}
+function setRoom(img){S.room.img=img;S.room.zoom=1;S.room.ox=0;S.room.oy=0;$("zoom").value=100;$("zoomV").textContent="100%";render();refreshThumbs();}
 function buildCharList(){const list=$("charList");list.innerHTML="";S.people.forEach((c,i)=>{
   const card=document.createElement("div");card.className="charcard";
   card.innerHTML=`<div class="top"><img class="thumb" src="${c.img.src}"><div class="nm">${c.name}</div>
@@ -2195,9 +2239,9 @@ const LAYOUTS={
     newBlock({text:"CAFÉ LUNA",font:"gothic",size:150,align:"c",x:0.5,y:0.52,fx:"both"}),
     newBlock({text:"cozy room",font:"serifIt",size:46,align:"c",x:0.5,y:0.62,fx:"shadow"})]
 };
-function buildLayouts(){const el=$("layoutChips");Object.keys(LAYOUTS).forEach(k=>{const b=document.createElement("button");b.className="chip";b.textContent=k;
+function buildLayouts(){const el=$("layoutChips");Object.keys(LAYOUTS).forEach(k=>{
+  const b=lookButton(k,"",lookDraw(()=>{S.text.blocks=LAYOUTS[k]();}));
   b.onclick=()=>{S.text.blocks=LAYOUTS[k]();selId=S.text.blocks[0].id;buildBlockTabs();renderEditor();render();};el.appendChild(b);});}
-
 /* ---- presets (look): 飲食店テーマ・シンプル・細め ---- */
 const PRESETS={
   "喫茶(暗・繊細)":{frame:{type:"cornerFine",c1:"#f3ece0",c2:"#caa24f",thick:0.018,inset:0.045},shape:"rect",scrim:{type:"both",amt:0.5,color:"#0a0806"},bg:{type:"solid",c1:"#1a1410"}},
@@ -2340,7 +2384,7 @@ const PRESET_TL={"喫茶(暗・繊細)":"歌詞カード(左)","カフェ":"歌�
 "美術館":"洋書ポスター","アールデコ":"雑誌(縦romaji)","オーロラ":"そらに溶ける","ネオン管":"でか英字","標本ラベル":"ミニマル中央","水引の間":"文庫の表紙(縦)",
 "森カフェ":"洋書ポスター","月あかり":"月夜ライブ","冬のまど":"ミニマル中央","雨の日":"文庫の表紙(縦)","ステージ":"かさね見出し","lofi水槽":"した三行","ゆうぐれ":"そらに溶ける","ながれ星の夜":"月夜ライブ"};
 const PRESET_GROUPS=[
- ["万能テンプレ（写真の色・ぼかしまで自動）",["しろつや","くらしック","ふんわり喫茶","シネマ","ゆめかわ","和モダン","ナイトネオン","ボタニカル","ロマンス","ギャラリー余白"]],
+ ["万能テンプレ",["しろつや","くらしック","ふんわり喫茶","シネマ","ゆめかわ","和モダン","ナイトネオン","ボタニカル","ロマンス","ギャラリー余白"]],
  ["飲食店",["喫茶(暗・繊細)","カフェ","ベーカリー","ビストロ","イタリアン","和食","寿司","和(墨)","ラーメン","中華","バー","クラフトビール","パティスリー","ティー/紅茶","アジアン"]],
  ["ガーリー・配信",["パステル配信","ガーリー青","レトロ花","ピーチ編集","配信レッド","どうぶつ","おそうじ"]],
  ["ポスター・編集",["夜カフェ(細線)","ネオン夜","アーチ月","丸窓","コラージュ","光冠(淡)","レトロ誌面","チケット淡","フィルム青","夜コラージュ","花点線(紺金)","ブックカバー","フローリッシュ","蔦の窓"]],
@@ -2357,27 +2401,23 @@ function buildPresets(el){el=el||$("presets");el.innerHTML="";
     head.innerHTML=cat+' <span class="arr">▸</span>';
     head.onclick=()=>fold.classList.toggle("open");
     const body=document.createElement("div");body.className="foldbody";
-    const wrap=document.createElement("div");wrap.className="chips";wrap.style.marginTop="10px";
+    const wrap=document.createElement("div");wrap.className="gal";wrap.style.marginTop="10px";
     names.forEach(k=>{if(!PRESETS[k])return;
-      const b=document.createElement("button");b.className="chip";b.textContent=k;
+      const b=lookButton(k,k,lookDraw(()=>setLook(PRESETS[k],k)));
       b.onclick=()=>applyPreset(PRESETS[k],k);wrap.appendChild(b);});
     body.appendChild(wrap);fold.appendChild(head);fold.appendChild(body);el.appendChild(fold);});}
-function applyPreset(p,name){
+function setLook(p,name){
   S.frame.tex="none";S.frame.line="normal";
   Object.assign(S.frame,p.frame);if(p.shape)S.room.shape=p.shape;
   Object.assign(S.scrim,p.scrim);Object.assign(S.bg,p.bg);
   if(p.grade){S.room.bri=p.grade.bri??1;S.room.con=p.grade.con??1;S.room.sat=p.grade.sat??1;
-    S.room.warm=p.grade.warm??0;S.room.edgeBlur=p.grade.blur??0;
-    [["bri",S.room.bri],["con",S.room.con],["sat",S.room.sat],["warm",S.room.warm],["edgeBlur",S.room.edgeBlur]].forEach(pr2=>{
-      const el=$(pr2[0]);if(el){el.value=Math.round(pr2[1]*100);
-        const l=$(pr2[0]+"V");if(l)l.textContent=Math.round(pr2[1]*100)+"%";}});}
+    S.room.warm=p.grade.warm??0;S.room.edgeBlur=p.grade.blur??0;}
   const pp=p.pat||(name&&PRESET_PAT[name]);
   if(pp&&pp.type&&pp.type!=="none"){S.room.pat=pp.type;S.room.patAmt=pp.amt;S.room.patColor=pp.color;}
   else{S.room.pat="none";}
   const tl=name&&PRESET_TL[name];
-  if(tl&&LAYOUTS[tl]){S.text.blocks=LAYOUTS[tl]();selId=S.text.blocks[0].id;buildBlockTabs();renderEditor();}
-  syncUI();refreshGallery();render();}
-function syncUI(){
+  if(tl&&LAYOUTS[tl]){S.text.blocks=LAYOUTS[tl]();selId=S.text.blocks[0].id;}}
+function applyPreset(p,name){setLook(p,name);syncAll();}function syncUI(){
   $("fc1").value=S.frame.c1;$("fc2").value=S.frame.c2;$("bc1").value=S.bg.c1;$("bc2").value=S.bg.c2||"#c8783c";$("scrimColor").value=S.scrim.color;
   $("thick").value=Math.round(S.frame.thick*100);$("thickV").textContent=Math.round(S.frame.thick*100)+"%";
   $("inset").value=Math.round(S.frame.inset*100);$("insetV").textContent=Math.round(S.frame.inset*100)+"%";
@@ -2536,7 +2576,7 @@ async function resumeWork(w){
   const d=JSON.parse(w.state);
   for(const id of [d.roomImg,...d.people.map(p=>p.imgId)].filter(Boolean)){
     try{const blob=await dbGet("img:"+id);if(!blob)continue;const img=await blobImg(blob);img._id=id;IMGS.set(id,img);storedImgs.add(id);}catch(e){}}
-  restore(w.state);clearTimeout(commitTimer);commitTimer=0;
+  restore(w.state);refreshThumbs();clearTimeout(commitTimer);commitTimer=0;
   hist=[snapshot()];hpos=0;histButtons();}
 dbGet("work").then(w=>{const ov=$("modeOv");if(!w||!ov)return;
   const b=document.createElement("button");b.className="mBtn";b.id="mResume";
@@ -2561,6 +2601,10 @@ addEventListener("drop",e=>{document.body.classList.remove("dropping");const f=[
   e.preventDefault();takeImage(f.find(x=>/^image\//.test(x.type)));});
 addEventListener("paste",e=>{const it=[...(e.clipboardData?e.clipboardData.items:[])].find(x=>x.kind==="file"&&/^image\//.test(x.type));
   if(!it)return;e.preventDefault();takeImage(it.getAsFile());});
+
+on("saveTop","click",()=>$("dl").click());
+cv.addEventListener("click",e=>{if(S.room.img)return;const p=toCanvas(e);
+  if(!S.people.some(c=>hit(c._box,p))&&!S.text.blocks.some(b=>hit(b._box,p)))$("roomFile").click();});
 
 /* ---- ホイールで写真を拡大 ---- */
 cv.addEventListener("wheel",e=>{if(!S.room.img)return;e.preventDefault();

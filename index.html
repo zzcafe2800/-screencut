@@ -2365,6 +2365,12 @@ canvas.deform-active:active { cursor: grabbing; }
   .rec-item { height: 38px; padding-left: 22px; padding-right: 12px; }
 }
 
+.btn.gogh-fit { display: flex; flex-direction: column; align-items: center; line-height: 1.35; padding: 5px 14px; text-transform: none; letter-spacing: 0; border-radius: 12px; }
+.gogh-fit b { font-size: 12px; }
+.gogh-fit b::before { content: 'gogh '; font-weight: 400; opacity: .7; }
+.gogh-fit span { font-size: 10px; opacity: .75; }
+.gogh-fit.heavy { border-color: #d9534f; color: #d9534f; }
+.gogh-fit[hidden] { display: none !important; }
 footer.controls {
   padding: 14px 40px 26px;
   display: flex;
@@ -5190,6 +5196,7 @@ body.ratio-guide-on.sidebar-hidden #ratioGuide { display: none; }
       </span>
     </button>
     <button id="roomMatch" class="btn btn-accent" hidden style="display:none !important;">加工くん</button>
+    <button id="goghFit" class="btn gogh-fit" type="button" hidden title="ゲームに合わせた大きさで保存します。&#10;PNGはゲーム内で1024pxまでに縮むため、それより大きくしても重いだけ。&#10;GIFは縮まないので、アイテムの実寸に合わせて小さくします。&#10;押すと切替: おすすめ → きれい → 軽い → そのまま"><b></b><span></span></button>
     <button id="save" class="btn" disabled>保存</button>
     <div class="splits collapsed" id="splitsContainer">
       <div class="sl-launcher-wrap">
@@ -6782,8 +6789,77 @@ function __encodeFrameSync(frameInput) {
    framesData: [{rgba: Uint8ClampedArray|Uint8Array, delay: number_ms}]
    Yields between frames so the UI stays responsive.
    onProgress(i, total) is optional. */
+/* 同じ絵が続くコマは、待ち時間を足して1コマにまとめる */
+function mergeSameFrames(frames) {
+  const out = [];
+  let prev = null;
+  for (const f of frames) {
+    const cur = new Uint32Array(f.rgba.buffer, f.rgba.byteOffset, f.rgba.length >> 2);
+    let same = !!prev && prev.length === cur.length;
+    for (let i = 0; same && i < cur.length; i++) if (cur[i] !== prev[i]) same = false;
+    if (same) out[out.length - 1].delay += f.delay || 100;
+    else { out.push({ rgba: f.rgba, delay: f.delay || 100 }); prev = cur; }
+  }
+  return out;
+}
+function hasClearPixel(rgba) {
+  for (let i = 3; i < rgba.length; i += 4) if (rgba[i] < 128) return true;
+  return false;
+}
+/* 透明を残す GIF (255色 + 透明)。通常のエンコーダは透明が黒になるため */
+async function encodeAlphaGIF(width, height, frames, onProgress) {
+  const buf = new Uint8Array(1024 + frames.length * (Math.ceil(width * height * 1.6) + 1024));
+  const writer = new GifWriter(buf, width, height, { loop: 0 });
+  for (let n = 0; n < frames.length; n++) {
+    if (onProgress) onProgress(n, frames.length);
+    const px = frames[n].rgba;
+    const count = new Uint32Array(32768), sr = new Float64Array(32768), sg = new Float64Array(32768), sb = new Float64Array(32768);
+    const keyOf = i => ((px[i] >> 3) << 10) | ((px[i + 1] >> 3) << 5) | (px[i + 2] >> 3);
+    for (let i = 0; i < px.length; i += 4) {
+      if (px[i + 3] < 128) continue;
+      const k = keyOf(i); count[k]++; sr[k] += px[i]; sg[k] += px[i + 1]; sb[k] += px[i + 2];
+    }
+    const used = [];
+    for (let k = 0; k < 32768; k++) if (count[k]) used.push(k);
+    const measureBox = keys => {
+      let best = 0, shift = 0, total = 0;
+      for (const s of [10, 5, 0]) {
+        let lo = 31, hi = 0;
+        for (const k of keys) { const v = (k >> s) & 31; if (v < lo) lo = v; if (v > hi) hi = v; }
+        if (hi - lo > best) { best = hi - lo; shift = s; }
+      }
+      for (const k of keys) total += count[k];
+      return { keys, shift, score: keys.length > 1 ? best * total : 0, total };
+    };
+    const boxes = used.length ? [measureBox(used)] : [];
+    while (boxes.length && boxes.length < 255) {
+      let bi = 0;
+      for (let i = 1; i < boxes.length; i++) if (boxes[i].score > boxes[bi].score) bi = i;
+      const box = boxes[bi];
+      if (!box.score) break;
+      box.keys.sort((a, b) => ((a >> box.shift) & 31) - ((b >> box.shift) & 31));
+      let acc = 0, cut = 0;
+      while (cut < box.keys.length - 1 && acc < box.total / 2) acc += count[box.keys[cut++]];
+      boxes.splice(bi, 1, measureBox(box.keys.slice(0, cut)), measureBox(box.keys.slice(cut)));
+    }
+    const palette = new Array(256).fill(0), index = new Uint8Array(32768);
+    boxes.forEach((box, p) => {
+      let r = 0, g = 0, b = 0;
+      for (const k of box.keys) { r += sr[k]; g += sg[k]; b += sb[k]; index[k] = p; }
+      palette[p] = (Math.round(r / box.total) << 16) | (Math.round(g / box.total) << 8) | Math.round(b / box.total);
+    });
+    const indexed = new Uint8Array(width * height);
+    for (let i = 0, j = 0; i < px.length; i += 4, j++) indexed[j] = px[i + 3] < 128 ? 255 : index[keyOf(i)];
+    writer.addFrame(0, 0, width, height, indexed, { palette, transparent: 255, disposal: 2, delay: Math.max(2, Math.round((frames[n].delay || 100) / 10)) });
+    if (n + 1 < frames.length) await __encEncoderYield();
+  }
+  return buf.slice(0, writer.end());
+}
+
 async function encodeAnimatedGIF(width, height, framesData, onProgress, opts) {
   opts = opts || {};
+  if (opts.merge && framesData.length > 1) framesData = mergeSameFrames(framesData);
+  if (opts.transparent == null && framesData.some(f => hasClearPixel(f.rgba))) return encodeAlphaGIF(width, height, framesData, onProgress);
   const sampleQuality = opts.sampleQuality || 10;  // NeuQuant sample factor (大=軽い/粗い)
   const parts = [];
   for (let i = 0; i < framesData.length; i++) {
@@ -13730,6 +13806,8 @@ function estimateLayerByteSize(L) {
   return Math.round(w * h * 1.0);
 }
 function updateFileSize() {
+  if (goghActive() && state.layers.length < 2) { refreshGoghInfo(); return; }
+  refreshGoghInfo();
   if (!state.loaded) {
     fileSizeEl.textContent = '—';
     fileSizeEl.dataset.tier = 'white';
@@ -13744,6 +13822,8 @@ function updateFramesInfo() {
   framesInfo.innerHTML = `<span class="frames-num">${state.frames.length}</span> 枚`;
 }
 function updateDimLine() {
+  refreshGoghInfo();
+  if (goghActive() && state.layers.length < 2) { const o = goghOutput(); dimLine.textContent = `${o.w} × ${o.h} px`; return; }
   if (!state.ratio || !state.loaded) {
     dimLine.textContent = '— × — px';
     return;
@@ -13901,6 +13981,7 @@ function updateQualityInfo() {
     if (ov) ov.hidden = true;
     return;
   }
+  if (goghActive() && state.layers.length < 2) { refreshGoghInfo(); return; }
   // GIFはgifBaseSize、静止画はfileSizeを基準にする
   const base = state.frames.length > 1 ? state.gifBaseSize : state.fileSize;
   if (!base) {
@@ -16437,6 +16518,105 @@ function fitAspect(initW, initH, targetAspect) {
   return best;
 }
 
+/* ===== gogh 軽量化 =====
+   ゲームが保存した画像を調べた結果: PNG は最大 1024px に縮められる / GIF は縮められない。
+   そこで、PNG は 1024px まで、GIF はアイテムの実寸(cm)に合わせた大きさで書き出す。 */
+const ITEM_CM = {'液タブ':35,'PCソフト':29,'学校の黒板':173,'ホワイトボード':115,'朽ちた黒板':165,'お絵かきボードXL':192,'お絵かきボードL':96,'お絵描き黒板L':89,'お絵描き黒板M':59,'お絵描き黒板S':44,'スタンド式お絵かきボード':115,'朽ちたお絵描き黒板':165,'ネオン時計':20,'カレンダー':25,'アナログ時計':29,'フレグランス':4,'アロマキャンドル':5,'電信柱':54,'折れた電信柱':54,'冷蔵ショーケース':59,'レコードプレーヤー':9,'ホールケーキ':10,'ノートPC':30,'モニタ一体型PC':52,'スケルトンPC':27,'28インチワイドモニタ':73,'24インチモニタ':52,'スマホ':13,'スマホスタンド A':12,'スマホスタンド B':12,'タブレットスタンド':26,'ガラケー':4,'テレビ':73,'壁掛けテレビL':147,'壁掛けテレビL 16:9':144,'壁掛けテレビ':73,'壁掛けテレビ 16:9':74,'プロジェクタースクリーン':227,'プロジェクタースクリーン 16:9':160,'ブラウン管':40,'goghスマホスタンド':12,'巨大ブラウン管テレビ':71,'廃棄されたテレビ':40,'閉じガラケー':3,'WatchPartyスクリーンXL':333,'WatchPartyスクリーンL':256,'WatchPartyスクリーンM':200,'WatchPartyスクリーンS':144,'WatchPartyスクリーンXS':97,'お絵かきスクリーン':160,'ゲーム機C':8,'ゲーム機F':5,'アーケードアップライト筐体':48,'アーケードテーブル筐体':48,'ポスターXL':119,'ポスターLL':84,'ポスターL':75,'ポスターM':59,'ポスターS':50,'ポスターSS':44,'ポスター枠XL':116,'ポスター枠LL':81,'ポスター枠L':70,'ポスター枠M':56,'ポスター枠S':47,'ポスター枠SS':39,'ポスター枠XL (立て掛け)':116,'ポスター枠LL (立て掛け)':81,'ポスター枠L (立て掛け)':70,'ポスター枠M (立て掛け)':56,'ポスター枠S (立て掛け)':47,'ポスター枠SS (立て掛け)':39,'スクロールポスター':84,'チラシ':30,'ポストカード':15,'名刺':9,'積みチラシ':30,'大色紙スタンド':27,'小色紙スタンド':21,'ミニ色紙スタンド':13,'雑な貼り紙':30,'アート額LL':51,'アート額L':39,'アート額M':31,'アート額S':22,'アート額SS':16,'アート正方形額L':44,'アート正方形額M':31,'アート正方形額S':20,'掛け軸':74,'キャンバスF30':91,'キャンバスF20':73,'キャンバスF10':53,'キャンバスF6':41,'キャンバスF4':33,'キャンバスF30 (立て掛け)':91,'キャンバスF20 (立て掛け)':73,'キャンバスF10 (立て掛け)':53,'キャンバスF6 (立て掛け)':41,'キャンバスF4 (立て掛け)':33,'イーゼルL':90,'イーゼルM':52,'イーゼルS':18,'額入り賞状':39,'アート装飾額LL':51,'アート装飾額L':39,'アート装飾額M':31,'アート装飾額S':22,'アート装飾額SS':16,'キャンバスM30':91,'キャンバスM20':73,'キャンバスM10':53,'朽ちた額縁':39,'お絵描き正方形額L':44,'お絵描き正方形額M':31,'お絵描き正方形額S':20,'お絵描きイーゼルL':89,'お絵描きイーゼルM':52,'お絵描きイーゼルS':18,'音楽CD平・立':13,'積み音楽CD':13,'紙ジャケCD・平':13,'紙ジャケCD・立':13,'レコード・平':32,'レコード・立':32,'PCソフト・立':29,'ゲームソフト・平':16,'ゲームソフト・立':16,'積みゲームソフト':16,'壁レコード':10,'L判スナップ':13,'2L判スナップ':18,'ポラロイド':8,'フォトフレーム':13,'写真立て・横':12,'写真立て・縦':12,'透明フォトフレーム':13,'透明写真立て・横':13,'透明写真立て・縦':13,'お花フォトフレーム':18,'お花写真立て・横':18,'お花写真立て・縦':18,'三角写真立て':8,'文庫・平':15,'文庫・立':15,'積み文庫':10,'単行本・平':19,'単行本・立':19,'洋書・平':19,'洋書・立':19,'積み洋書':19,'文庫版マンガ・平':15,'文庫版マンガ・立':15,'少年少女マンガ・平':18,'少年少女マンガ・立':18,'積み少年少女マンガ':18,'青年マンガ・平':18,'青年マンガ・立':18,'A5版マンガ・平':22,'A5版マンガ・立':22,'B5版マンガ・平':26,'B5版マンガ・立':26,'雑誌・平':26,'雑誌・立':26,'積み雑誌':26,'積み単行本':15,'積み文庫版マンガ':15,'透明スタンドL':26,'透明スタンドM':18,'透明スタンドS':10,'キーホルダーL':6,'キーホルダーS':4,'コースター':9,'缶バッジL':8,'缶バッジM':6,'缶バッジ立て':13,'いぬぬい':4,'ねこぬい':4,'うさぬい':4,'ねずぬい':4,'フィギュア箱M':21,'カプセルマシーン':19,'マフラータオル':110,'クリアポーチ':13,'飾り皿':44,'張り紙':31,'お絵かきスケッチブック':42,'お絵描きふせん':8,'バスケゴール':66,'スケートボード':82,'サーフボード':232,'350ml缶':10,'500ml缶':14,'PETボトル':6,'サイダー瓶':9,'瓶ビール':9,'ワインボトル':8,'シャンパンボトル':9,'日本酒四合瓶':12,'日本酒一升瓶':15,'ウィスキーボトル':8,'カフェラテ':7,'クリームソーダ':3,'光るクリームソーダ':3,'あきカン':8};
+const GOGH_MODES = { std: 'おすすめ', hq: 'きれい', lite: '軽い', off: 'そのまま' };
+state.goghFit = (() => { try { const v = localStorage.getItem('goghFit'); return GOGH_MODES[v] ? v : 'std'; } catch (e) { return 'std'; } })();
+function goghActive() { return !!(state.loaded && state.ratio && !state.thumbMode); }
+function goghCap(isAnim) {
+  const cm = ITEM_CM[state.ratio.name] || 40, m = state.goghFit;
+  if (!isAnim) {
+    if (m === 'hq') return 1024;
+    if (cm <= 15) return m === 'lite' ? 256 : 512;
+    return m === 'lite' ? 512 : 1024;
+  }
+  const base = cm <= 15 ? 192 : cm <= 45 ? 320 : cm <= 120 ? 480 : 640;
+  return Math.round(base * (m === 'hq' ? 1.5 : m === 'lite' ? 0.66 : 1));
+}
+function goghScale(w, h, isAnim) {
+  if (!goghActive() || state.goghFit === 'off') return 1;
+  return Math.min(1, goghCap(isAnim) / Math.max(w, h));
+}
+/* 「軽い」のGIFは、コマを半分にする (動く速さは変わらない) */
+function goghThin(frames) {
+  if (!goghActive() || state.goghFit !== 'lite' || frames.length <= 20) return frames;
+  const out = [];
+  for (let i = 0; i < frames.length; i += 2) {
+    out.push({ ...frames[i], delay: (frames[i].delay || 100) + (frames[i + 1] ? (frames[i + 1].delay || 100) : 0) });
+  }
+  return out;
+}
+/* 保存される1枚の大きさ */
+function goghOutput(qualityScale) {
+  const rot = state.rotation === 90 || state.rotation === 270;
+  const kx = (rot ? state.naturalH : state.naturalW) / state.canvasW;
+  const ky = (rot ? state.naturalW : state.naturalH) / state.canvasH;
+  const sw = state.pattern ? 1 : state.splitW, sh = state.pattern ? 1 : state.splitH;
+  const cropW = state.frameW / sw * kx, cropH = state.frameH / sh * ky;
+  const tx = state.pattern && state.patternSaveMode !== 'single' ? state.splitW : 1;
+  const ty = state.pattern && state.patternSaveMode !== 'single' ? state.splitH : 1;
+  const trimmed = state.frames.slice(Math.max(0, state.trimStart || 0), (state.trimEnd ?? state.frames.length - 1) + 1);
+  const n = goghThin(trimmed.length ? trimmed : state.frames).length;
+  const s = goghScale(cropW * tx, cropH * ty, n > 1) * (qualityScale != null ? qualityScale : (state.quality > 0 ? getQualityScale() : 1));
+  return { cropW, cropH, tx, ty, n, cells: sw * sh, w: Math.max(1, Math.round(cropW * tx * s)), h: Math.max(1, Math.round(cropH * ty * s)) };
+}
+let _goghTimer = null, _goghSeq = 0;
+function refreshGoghInfo() {
+  const btn = document.getElementById('goghFit');
+  if (!btn) return;
+  btn.hidden = !goghActive();
+  clearTimeout(_goghTimer);
+  _goghSeq++;
+  if (btn.hidden) return;
+  btn.querySelector('b').textContent = GOGH_MODES[state.goghFit];
+  if (state.layers.length >= 2) btn.querySelector('span').textContent = '';
+  _goghTimer = setTimeout(() => { estimateGogh().catch(e => console.warn(e)); }, 350);
+}
+/* 実際に1コマを書き出して容量を測る */
+async function estimateGogh() {
+  if (!goghActive() || state.layers.length >= 2 || !state.frames.length) return;
+  const seq = _goghSeq;
+  const idx = Math.min(state.currentFrame || 0, state.frames.length - 1);
+  const eff = state.simplify > 0 || (state.shrink > 0 && state.shrinkSubMode === 'bg') || state.deformActive;
+  const src = transformFrameToCanvas(eff ? getEffectFrame(idx) : state.frames[idx].canvas);
+  const kx = src.width / state.canvasW, ky = src.height / state.canvasH;
+  const measure = async (o) => {
+    const c = document.createElement('canvas'); c.width = o.w; c.height = o.h;
+    const x = c.getContext('2d'); x.imageSmoothingQuality = 'high';
+    for (let j = 0; j < o.ty; j++) for (let i = 0; i < o.tx; i++) {
+      x.drawImage(src, state.frameX * kx, state.frameY * ky, o.cropW, o.cropH, i * o.w / o.tx, j * o.h / o.ty, o.w / o.tx, o.h / o.ty);
+    }
+    let one;
+    if (o.n > 1) one = (await encodeAnimatedGIF(o.w, o.h, [{ rgba: x.getImageData(0, 0, o.w, o.h).data, delay: 100 }])).length;
+    else one = (await new Promise(r => c.toBlob(r, 'image/png'))).size;
+    return Math.round(one * (1 + 0.9 * (o.n - 1)) * o.cells);
+  };
+  const o = goghOutput();
+  const size = await measure(o);
+  const before = state.quality > 0 ? await measure(goghOutput(1)) : 0;
+  if (seq !== _goghSeq) return;
+  fileSizeEl.textContent = formatBytes(size);
+  fileSizeEl.dataset.tier = sizeTier(size);
+  const mem = o.w * o.h * 4 * o.n * o.cells / 1048576;
+  const btn = document.getElementById('goghFit');
+  btn.classList.toggle('heavy', mem > 64);
+  btn.querySelector('span').textContent = `${o.w}×${o.h}・約${formatBytes(size)}` + (mem > 64 ? '・重い' : '');
+  if (before) {
+    const html = `<span class="q-before">${formatBytes(before)}</span><span class="q-arrow">➜</span><span class="q-after">${formatBytes(size)}</span><span class="q-pct">(−${Math.max(0, Math.round((1 - size / before) * 100))}%)</span>`;
+    qInfoEl.innerHTML = html; qInfoEl.classList.add('shown');
+    const ov = document.getElementById('qInfoOverlay');
+    if (ov) { ov.innerHTML = html; ov.hidden = false; }
+  }
+}
+document.getElementById('goghFit').addEventListener('click', () => {
+  const keys = Object.keys(GOGH_MODES);
+  state.goghFit = keys[(keys.indexOf(state.goghFit) + 1) % keys.length];
+  try { localStorage.setItem('goghFit', state.goghFit); } catch (e) {}
+  updateDimLine();
+});
+
 async function processCell(cell, transformedFrames, brightness, qualityLevel, onProgress) {
   // 目標比 = ソース上のセル比 (= アイテム比 / パターン比 / 手動範囲比)
   const targetAspect = cell.w / cell.h;
@@ -16447,67 +16627,33 @@ async function processCell(cell, transformedFrames, brightness, qualityLevel, on
   const brightnessFilter = brightness > 0
     ? `brightness(${getBrightnessFactor(brightness)})`
     : null;
-
-  // 各フレームを切り出して RGBA 化
-  const cellFrames = [];
-  for (let i = 0; i < transformedFrames.length; i++) {
-    const fr = transformedFrames[i];
-    const off = document.createElement('canvas');
-    off.width = w; off.height = h;
-    const octx = off.getContext('2d');
-    if (brightnessFilter) octx.filter = brightnessFilter;
-    octx.drawImage(fr.canvas, cell.x, cell.y, cell.w, cell.h, 0, 0, w, h);
-    cellFrames.push({ canvas: off, delay: fr.delay });
-  }
-
-  if (cellFrames.length === 1) {
-    // 静止画 → 出力キャンバスを用意 (画質低下も適用)
-    let outC = cellFrames[0].canvas;
-    if (qualityLevel > 0) {
-      const sc = 1 / Math.sqrt(Math.pow(QUALITY_FACTOR, qualityLevel));
-      let outW = Math.max(1, Math.round(w * sc));
-      let outH = Math.max(1, Math.round(h * sc));
-      // 縦横比を保つよう ±1px 調整
-      const f = fitAspect(outW, outH, targetAspect);
-      outW = f.w; outH = f.h;
-      const small = document.createElement('canvas');
-      small.width = outW; small.height = outH;
-      small.getContext('2d').drawImage(cellFrames[0].canvas, 0, 0, outW, outH);
-      outC = small;
-    }
-    // 軽量化のため1枚GIFで保存 (選択時)
-    if (state._saveFormat === 'gif') {
-      const W2 = outC.width, H2 = outC.height;
-      const rgba = outC.getContext('2d').getImageData(0, 0, W2, H2).data;
-      const sq = qualityLevel > 0 ? Math.min(30, 10 + qualityLevel * 3) : 10;
-      const buf = await encodeAnimatedGIF(W2, H2, [{ rgba, delay: 100 }], onProgress, { sampleQuality: sq });
-      return new Blob([buf], { type: 'image/gif' });
-    }
-    return await new Promise(res => outC.toBlob(res, 'image/png'));
-  }
-
-  // 画質低下が指定されていれば動くGIFはこの解像度で出力
+  // 出力の大きさ: gogh 向けの上限 × 画質低下
+  const scale = goghScale(w, h, transformedFrames.length > 1)
+    * (qualityLevel > 0 ? 1 / Math.sqrt(Math.pow(QUALITY_FACTOR, qualityLevel)) : 1);
   let outW = w, outH = h;
-  if (qualityLevel > 0) {
-    const sc = 1 / Math.sqrt(Math.pow(QUALITY_FACTOR, qualityLevel));
-    outW = Math.max(1, Math.round(w * sc));
-    outH = Math.max(1, Math.round(h * sc));
-    // 縦横比を保つよう ±1px 調整
-    const f = fitAspect(outW, outH, targetAspect);
+  if (scale < 1) {
+    const f = fitAspect(Math.max(1, Math.round(w * scale)), Math.max(1, Math.round(h * scale)), targetAspect);
     outW = f.w; outH = f.h;
   }
-
-  // 動くGIF → main thread で再エンコード
-  // 品質低下レベルに応じて減色(ポスタライズ): 色の種類を減らすと LZW がよく効いて容量減
-  // level1-2: 6bit(64階調) / 3-4: 5bit(32) / 5-7: 4bit(16)
-  let posterizeBits = 0;
-  if (qualityLevel >= 5) posterizeBits = 4;
-  else if (qualityLevel >= 3) posterizeBits = 5;
-  else if (qualityLevel >= 1) posterizeBits = 6;
+  const render = (source) => {
+    const full = document.createElement('canvas');
+    full.width = w; full.height = h;
+    const fx = full.getContext('2d');
+    if (brightnessFilter) fx.filter = brightnessFilter;
+    fx.drawImage(source, cell.x, cell.y, cell.w, cell.h, 0, 0, w, h);
+    if (outW === w && outH === h) return full;
+    const small = document.createElement('canvas');
+    small.width = outW; small.height = outH;
+    const sx = small.getContext('2d');
+    sx.imageSmoothingQuality = 'high';
+    sx.drawImage(full, 0, 0, outW, outH);
+    return small;
+  };
+  // 品質低下レベルに応じて減色(ポスタライズ): level1-2: 6bit / 3-4: 5bit / 5-7: 4bit
+  const posterizeBits = qualityLevel >= 5 ? 4 : qualityLevel >= 3 ? 5 : qualityLevel >= 1 ? 6 : 0;
   const posterize = (rgba) => {
-    if (posterizeBits === 0 || posterizeBits >= 8) return rgba;
-    const levels = 1 << posterizeBits;          // 例: 4bit → 16
-    const step = 255 / (levels - 1);
+    if (posterizeBits === 0) return rgba;
+    const step = 255 / ((1 << posterizeBits) - 1);
     for (let i = 0; i < rgba.length; i += 4) {
       rgba[i]   = Math.round(Math.round(rgba[i]   / step) * step);
       rgba[i+1] = Math.round(Math.round(rgba[i+1] / step) * step);
@@ -16515,21 +16661,23 @@ async function processCell(cell, transformedFrames, brightness, qualityLevel, on
     }
     return rgba;
   };
-  const framesData = cellFrames.map(fr => {
-    if (qualityLevel === 0) {
-      return { rgba: fr.canvas.getContext('2d').getImageData(0, 0, w, h).data, delay: fr.delay };
-    }
-    // 縮小キャンバスに描き直してから RGBA 取得
-    const small = document.createElement('canvas');
-    small.width = outW; small.height = outH;
-    const sctx = small.getContext('2d');
-    sctx.drawImage(fr.canvas, 0, 0, outW, outH);
-    const rgba = sctx.getImageData(0, 0, outW, outH).data;
-    return { rgba: posterize(rgba), delay: fr.delay };
-  });
-  // 品質低下が大きいほど粗くサンプリング(=パレット計算が粗く、容量減)
   const sampleQuality = qualityLevel > 0 ? Math.min(30, 10 + qualityLevel * 3) : 10;
-  const bytes = await encodeAnimatedGIF(outW, outH, framesData, onProgress, { sampleQuality });
+  const rgbaOf = (c) => c.getContext('2d').getImageData(0, 0, outW, outH).data;
+
+  if (transformedFrames.length === 1) {
+    const outC = render(transformedFrames[0].canvas);
+    // 軽量化のため1枚GIFで保存 (選択時)
+    if (state._saveFormat === 'gif') {
+      const buf = await encodeAnimatedGIF(outW, outH, [{ rgba: rgbaOf(outC), delay: 100 }], onProgress, { sampleQuality });
+      return new Blob([buf], { type: 'image/gif' });
+    }
+    return await new Promise(res => outC.toBlob(res, 'image/png'));
+  }
+
+  const framesData = transformedFrames.map(fr => ({ rgba: posterize(rgbaOf(render(fr.canvas))), delay: fr.delay }));
+  // 分割保存は、部品どうしのコマ割りをそろえるためにまとめない
+  const merge = state.splitW * state.splitH === 1;
+  const bytes = await encodeAnimatedGIF(outW, outH, framesData, onProgress, { sampleQuality, merge });
   return new Blob([bytes], { type: 'image/gif' });
 }
 
@@ -16821,7 +16969,7 @@ async function save() {
     // トリミング後のフレーム数で出力フォーマットを判定
     const isGif = sourceFrames.length > 1;
     const ext = (isGif || state._saveFormat === 'gif') ? '.gif' : '.png';
-    const transformed = sourceFrames.map(fr => ({
+    const transformed = goghThin(sourceFrames).map(fr => ({
       canvas: transformFrameToCanvas(fr.canvas),
       delay: fr.delay,
     }));
@@ -16889,8 +17037,8 @@ async function save() {
         tctx.filter = 'none';
         // 画質低下適用 (パターン全体の縦横比を維持)
         let finalCanvas = tileC;
-        if (state.quality > 0) {
-          const sc = getQualityScale();
+        const sc = goghScale(outW, outH, isGif) * (state.quality > 0 ? getQualityScale() : 1);
+        if (sc < 1) {
           let sw = Math.max(1, Math.round(outW * sc));
           let sh = Math.max(1, Math.round(outH * sc));
           // パターン全体は (splitW * tileW) : (splitH * tileH) で正方形ロックで splitW=splitH なので
@@ -16936,7 +17084,7 @@ async function save() {
         const sampleQuality = state.quality > 0 ? Math.min(30, 10 + state.quality * 3) : 10;
         const gifBuf = await encodeAnimatedGIF(gifW, gifH, framesData, (cur, total) => {
           saveBtn.innerHTML = `GIF ${cur}/${total}`;
-        }, { sampleQuality });
+        }, { sampleQuality, merge: true });
         blob = new Blob([gifBuf], { type: 'image/gif' });
       } else {
         blob = await new Promise(res => tiledFrames[0].canvas.toBlob(res, 'image/png'));

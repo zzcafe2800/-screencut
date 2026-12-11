@@ -13823,7 +13823,7 @@ function updateFramesInfo() {
 }
 function updateDimLine() {
   refreshGoghInfo();
-  if (goghActive() && state.layers.length < 2) { const o = goghOutput(); dimLine.textContent = `${o.w} × ${o.h} px`; return; }
+  if (goghActive()) { const o = goghOutput(); dimLine.textContent = `${o.w} × ${o.h} px`; return; }
   if (!state.ratio || !state.loaded) {
     dimLine.textContent = '— × — px';
     return;
@@ -16558,7 +16558,8 @@ function goghOutput(qualityScale) {
   const tx = state.pattern && state.patternSaveMode !== 'single' ? state.splitW : 1;
   const ty = state.pattern && state.patternSaveMode !== 'single' ? state.splitH : 1;
   const trimmed = state.frames.slice(Math.max(0, state.trimStart || 0), (state.trimEnd ?? state.frames.length - 1) + 1);
-  const n = goghThin(trimmed.length ? trimmed : state.frames).length;
+  const longest = state.layers.reduce((a, L) => (L.frames && L.frames.length > a.length ? L.frames : a), trimmed.length ? trimmed : state.frames);
+  const n = goghThin(longest).length;
   const s = goghScale(cropW * tx, cropH * ty, n > 1) * (qualityScale != null ? qualityScale : (state.quality > 0 ? getQualityScale() : 1));
   return { cropW, cropH, tx, ty, n, cells: sw * sh, w: Math.max(1, Math.round(cropW * tx * s)), h: Math.max(1, Math.round(cropH * ty * s)) };
 }
@@ -16571,7 +16572,7 @@ function refreshGoghInfo() {
   _goghSeq++;
   if (btn.hidden) return;
   btn.querySelector('b').textContent = GOGH_MODES[state.goghFit];
-  if (state.layers.length >= 2) btn.querySelector('span').textContent = '';
+  if (state.layers.length >= 2) { const o = goghOutput(); btn.querySelector('span').textContent = `${o.w}×${o.h}`; btn.classList.remove('heavy'); }
   _goghTimer = setTimeout(() => { estimateGogh().catch(e => console.warn(e)); }, 350);
 }
 /* 実際に1コマを書き出して容量を測る */
@@ -17358,11 +17359,17 @@ function compositeAllLayers() {
     const L = state.layers[li];
     if (L.frames && L.frames.length > frameCount) { frameCount = L.frames.length; driverDelays = L.frames.map(f => f.delay || 100); }
   }
+  // 書き出しは画面の表示サイズではなく、元の画像の解像度で合成する (座標は表示と同じ)
+  const rot90 = base.rotation === 90 || base.rotation === 270;
+  const maxLong = frameCount > 1 ? 1280 : 4096;
+  const k = Math.max(1, Math.min((rot90 ? naturalH : naturalW) / W, maxLong / Math.max(W, H)));
   const out = [];
   for (let fi = 0; fi < frameCount; fi++) {
     const c = document.createElement('canvas');
-    c.width = W; c.height = H;
+    c.width = Math.round(W * k); c.height = Math.round(H * k);
     const cctx = c.getContext('2d');
+    cctx.imageSmoothingQuality = 'high';
+    cctx.scale(c.width / W, c.height / H);
     if (state.bgMode === 'white') {
       cctx.fillStyle = '#ffffff';
       cctx.fillRect(0, 0, W, H);

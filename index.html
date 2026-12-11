@@ -9853,6 +9853,7 @@ function ensureFirstLayer() {
 
 /* 新しいレイヤーとして読み込む (画像/GIF/動画) */
 async function loadAsNewLayer(file) {
+  if (rmState.active) exitRoomMatchPreview();  // 色加工の途中なら、今の見た目で終える
   ensureFirstLayer();
   const isGif = file.type === 'image/gif' || /\.gif$/i.test(file.name);
   const isVideo = isVideoFile(file);
@@ -13084,6 +13085,7 @@ async function decodeVideoToFrames(file, onProgress) {
 }
 
 async function loadFile(file) {
+  if (rmState.active) exitRoomMatchPreview();  // 色加工の途中なら、今の見た目で終える
   const isGif = file.type === 'image/gif' || /\.gif$/i.test(file.name);
   state.fileType = isGif ? 'gif' : 'image';
   state.fileSize = file.size;
@@ -15018,6 +15020,7 @@ recommendFile.addEventListener('change', async e => {
 
 /* video を直接 GIF化して state.frames に流し込む (動画読み込みの統一処理) */
 async function loadVideoAsGif(f) {
+  if (rmState.active) exitRoomMatchPreview();  // 色加工の途中なら、今の見た目で終える
   state.fileType = 'gif';
   state.fileSize = f.size;
   state.loaded = false;
@@ -15028,6 +15031,11 @@ async function loadVideoAsGif(f) {
   state.shrinkSubMode = null;
   state.deformActive = false; state.deformOffsetX = 0; state.deformOffsetY = 0; state.deformScaleX = 1; state.deformScaleY = 1;
   state.currentFrame = 0; state.frames = [];
+  state.layers = []; state.selectedLayers = new Set();
+  state.imgLockMode = 'orig'; state.imgRatioLock = false;
+  state.shrinkBgTransparent = false; state._qRatioCache = null;
+  if (typeof updateLayerPanelVisibility === 'function') updateLayerPanelVisibility();
+  if (typeof addLayerBtn !== 'undefined' && addLayerBtn) addLayerBtn.classList.remove('has-layers');
   stopAnimation();
   updateBrightnessGauge();
   updateQualityGauge();

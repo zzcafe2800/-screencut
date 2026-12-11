@@ -1755,11 +1755,11 @@ function refreshGallery(){document.querySelectorAll("#gal .swatch").forEach(sw=>
 
 // people
 on("addChar","click",()=>$("charFile").click());
-on("charFile","change",e=>loadImg(e,img=>{S.people.push({img,x:0.7,y:0.7,scale:0.9,flip:false,name:"人物"+(S.people.length+1)});buildCharList();render();}));
+on("charFile","change",e=>loadImg(e,img=>{S.people.push({img,x:0.7,y:0.7,scale:0.9,flip:false,name:"人物"+(S.people.reduce((m,p)=>Math.max(m,+p.name.slice(2)||0),0)+1)});buildCharList();render();}));
 function loadImg(e,cb){const f=e.target.files[0];if(!f)return;const img=new Image();img.onload=()=>cb(img);img.onerror=()=>alert("画像を読み込めなかった。別の画像で試してね。");img.src=URL.createObjectURL(f);e.target.value="";}
 // room image (this wiring was missing in v0.3 → fixed)
 on("roomBtn","click",()=>$("roomFile").click());
-on("roomFile","change",e=>loadImg(e,img=>{S.room.img=img;S.room.zoom=1;S.room.ox=0;S.room.oy=0;render();}));
+on("roomFile","change",e=>loadImg(e,img=>{S.room.img=img;S.room.zoom=1;S.room.ox=0;S.room.oy=0;$("zoom").value=100;$("zoomV").textContent="100%";render();}));
 function buildCharList(){const list=$("charList");list.innerHTML="";S.people.forEach((c,i)=>{
   const card=document.createElement("div");card.className="charcard";
   card.innerHTML=`<div class="top"><img class="thumb" src="${c.img.src}"><div class="nm">${c.name}</div>

@@ -452,7 +452,8 @@
     <div class="bSub">room thumbnail atelier</div>
   </div>
   <div class="tabs" id="tabs">
-    <button class="tab on" data-t="room"><svg viewBox="0 0 24 24"><path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/><path d="M10 20v-6h4v6"/></svg><span>部屋</span></button>
+    <button class="tab on" data-t="design"><svg viewBox="0 0 24 24"><path d="M4 20L15 9"/><path d="M14 4v3M19 6l-2 2M20 11h-3M9 6l2 2"/></svg><span>デザイン</span></button>
+    <button class="tab" data-t="room"><svg viewBox="0 0 24 24"><path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/><path d="M10 20v-6h4v6"/></svg><span>部屋</span></button>
     <button class="tab" data-t="frame"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><rect x="7" y="8" width="10" height="8"/></svg><span>枠</span></button>
     <button class="tab" data-t="text"><svg viewBox="0 0 24 24"><path d="M5 6V4h14v2"/><path d="M12 4v16"/><path d="M9 20h6"/></svg><span>文字</span></button>
     <button class="tab" data-t="people"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.5 3.6-7 8-7s8 2.5 8 7"/></svg><span>人物</span></button>
@@ -464,6 +465,7 @@
     <div class="pane" data-p="easy">
       <div class="row"><button class="btn primary full" id="easyImg">📷 写真をえらぶ</button></div>
       <div class="mine"></div>
+      <div class="tpl" style="margin-bottom:14px"></div>
       <div id="easyPresets"></div>
       <hr>
       <div class="row"><button class="btn full" id="sfl1">🎲 シャッフル</button></div>
@@ -472,7 +474,11 @@
     </div>
 
     <!-- ROOM -->
-    <div class="pane on" data-p="room">
+    <div class="pane on" data-p="design">
+      <div class="row"><button class="btn primary full" id="tplImg">📷 写真をえらぶ</button></div>
+      <div class="tpl"></div>
+    </div>
+    <div class="pane" data-p="room">
       <div class="row"><button class="btn primary full" id="roomBtn">📷 写真をえらぶ</button>
         <input type="file" id="roomFile" accept="image/*" class="hidden"></div>
       <div class="row"><label title="四角以外は窓の形になって、まわりに下地の色が出る">形</label>
@@ -623,7 +629,7 @@ const S={
   room:{img:null,zoom:1,ox:0,oy:0,shape:"rect",margin:0.06,bri:1,con:1,sat:1,warm:0,fade:"none",fadeAmt:0.5,pat:"none",patAmt:0.22,patColor:"#ffffff",patScale:1,patArea:"all",edgeBlur:0},
   scrim:{type:"none",amt:0.45,color:"#0a0806"},
   frame:{type:"cornerFine",thick:0.02,inset:0.01,c1:"#f3ece0",c2:"#c8783c",tex:"none",line:"normal",type2:"none",alpha:1,deco:"none",decoSize:1,decoPos:"all"},
-  text:{blocks:[]},
+  text:{blocks:[],plate:{type:"none",color:"#2c3e50",line:"#ffffff"}},
   people:[],
   bg:{type:"solid",c1:"#241c16",c2:"#c8783c",ang:45}
 };
@@ -1825,6 +1831,7 @@ function render(){
   const fr=frameRegion(),t=Math.max(2,S.frame.thick*Math.min(W,H));
   drawFrames(fr,t);
   for(const c of S.people)drawChar(c);
+  drawPlate();
   for(const b of S.text.blocks)drawBlock(b);
   miniUpdate();
   if(!exporting&&window.onRendered)window.onRendered();
@@ -1868,6 +1875,9 @@ function applyFade(r){if(S.room.fade==="none"||S.room.fadeAmt<=0)return;const a=
   ctx.fillStyle=g;ctx.fillRect(r.x,r.y,r.w,r.h);ctx.restore();}
 function drawChar(c){if(!c.img)return;const base=H*0.5*c.scale,ir=c.img.width/c.img.height;
   const dh=base,dw=dh*ir,x=c.x*W,y=c.y*H;ctx.save();ctx.translate(x,y);if(c.flip)ctx.scale(-1,1);
+  if(c.edge&&c.edge!=="none"){const o=outlineImage(c,c.edge==="glow"?"#fff3b0":"#ffffff"),rx=o._r*dw/o._w,ry=o._r*dh/o._h;
+    ctx.save();if(c.edge==="glow"){ctx.shadowColor="#ffd86b";ctx.shadowBlur=34;}else{ctx.shadowColor="rgba(0,0,0,.28)";ctx.shadowBlur=18;ctx.shadowOffsetY=6;}
+    ctx.drawImage(o,-dw/2-rx,-dh/2-ry,dw+rx*2,dh+ry*2);ctx.restore();}
   ctx.drawImage(c.img,-dw/2,-dh/2,dw,dh);ctx.restore();c._box={x:x-dw/2,y:y-dh/2,w:dw,h:dh};}
 
 /* ---------- text blocks ---------- */
@@ -1965,6 +1975,108 @@ function drawBlock(b){
 }
 function newBlock(o){return Object.assign({id:nid(),text:"テキスト",font:"gothic",size:130,color:"#ffffff",oc:"#1a1410",
   align:"c",vertical:false,spacing:0,fx:"shadow",fade:"none",tex:"none",rot:0,x:0.5,y:0.85},o);}
+
+/* ================= 文字の下じき ================= */
+const PLATES=[["none","なし"],["soft","うす板"],["card","札"],["circle","丸"],["band","下の帯"],["slant","斜め帯"],["board","看板"],["cloud","雲"],["paper","紙テープ"],["neon","光る囲み"]];
+function roundPath(g,x,y,w,h,r){r=Math.min(r,w/2,h/2);g.beginPath();g.moveTo(x+r,y);g.arcTo(x+w,y,x+w,y+h,r);g.arcTo(x+w,y+h,x,y+h,r);g.arcTo(x,y+h,x,y,r);g.arcTo(x,y,x+w,y,r);g.closePath();}
+function textBox(b){ctx.save();ctx.font=fontStr(b);const chars=[...b.text],sp=b.spacing||0,ax=b.x*W,ay=b.y*H;let box;
+  if(b.vertical)box={x:ax-b.size*0.6,y:ay,w:b.size*1.2,h:(b.size*1.04+sp)*chars.length+b.size*0.15};
+  else{const w=chars.reduce((a,c)=>a+ctx.measureText(c).width,0)+sp*Math.max(0,chars.length-1);
+    box={x:b.align==="c"?ax-w/2:b.align==="r"?ax-w:ax,y:ay-b.size*0.92,w,h:b.size*1.12};}
+  ctx.restore();return box;}
+function drawPlate(){const p=S.text.plate;if(!p||p.type==="none")return;
+  const list=S.text.blocks.filter(b=>b.onPlate&&b.text).map(textBox);if(!list.length)return;
+  const x0=Math.min(...list.map(b=>b.x)),y0=Math.min(...list.map(b=>b.y)),x1=Math.max(...list.map(b=>b.x+b.w)),y1=Math.max(...list.map(b=>b.y+b.h));
+  const w=x1-x0,h=y1-y0,cx=x0+w/2,cy=y0+h/2,m=Math.max(30,Math.min(w,h)*0.18),c=p.color||"#2c3e50",line=p.line||"#ffffff",g=ctx;
+  g.save();g.shadowColor="rgba(0,0,0,.25)";g.shadowBlur=26;g.shadowOffsetY=8;g.fillStyle=c;
+  if(p.type==="soft"){g.shadowColor="transparent";g.fillStyle=hexA(c,0.55);roundPath(g,x0-m*1.3,y0-m,w+m*2.6,h+m*2,26);g.fill();}
+  else if(p.type==="card"){roundPath(g,x0-m*1.2,y0-m*0.8,w+m*2.4,h+m*1.6,40);g.fill();}
+  else if(p.type==="circle"){const r=Math.max(w,h)/2+m*1.4;g.beginPath();g.arc(cx,cy,r,0,7);g.fill();
+    g.shadowColor="transparent";g.strokeStyle=line;g.lineWidth=5;g.beginPath();g.arc(cx,cy,r-18,0,7);g.stroke();}
+  else if(p.type==="band"){g.shadowColor="transparent";const top=y0-m;g.fillStyle=hexA(c,0.9);g.fillRect(0,top,W,H-top);g.fillStyle=line;g.fillRect(0,top+12,W,3);}
+  else if(p.type==="slant"){const t=y0-m*0.8,b=y1+m*0.8,s=(b-t)*0.45,L=x0<W*0.5?-60:x0-m*2,R=x0<W*0.5?x1+m*2:W+60;
+    g.beginPath();g.moveTo(L+s,t);g.lineTo(R+s,t);g.lineTo(R,b);g.lineTo(L,b);g.closePath();g.fill();}
+  else if(p.type==="board"){const X=x0-m*1.5,Y=y0-m*1.2,Wd=w+m*3,Hd=h+m*2.4;g.fillStyle=hexA(c,0.88);g.fillRect(X,Y,Wd,Hd);
+    g.shadowColor="transparent";g.strokeStyle=line;g.lineWidth=4;g.strokeRect(X+14,Y+14,Wd-28,Hd-28);g.lineWidth=1.5;g.strokeRect(X+24,Y+24,Wd-48,Hd-48);}
+  else if(p.type==="cloud"){const rx=w/2+m*1.1,ry=h/2+m*0.9,n=14;g.beginPath();
+    for(let i=0;i<n;i++){const a=i/n*Math.PI*2,px=cx+Math.cos(a)*rx,py=cy+Math.sin(a)*ry,r=Math.max(34,ry*0.42);g.moveTo(px+r,py);g.arc(px,py,r,0,7);}
+    g.moveTo(cx+rx,cy);g.ellipse(cx,cy,rx,ry,0,0,7);g.fill();}
+  else if(p.type==="paper"){g.translate(cx,cy);g.rotate(-0.025);const X=-w/2-m*1.4,Y=-h/2-m*0.7,Wd=w+m*2.8,Hd=h+m*1.4,n=9;
+    g.beginPath();g.moveTo(X,Y);g.lineTo(X+Wd,Y);for(let i=1;i<=n;i++)g.lineTo(X+Wd-(i%2?16:0),Y+Hd*i/n);
+    g.lineTo(X,Y+Hd);for(let i=n-1;i>=0;i--)g.lineTo(X+(i%2?16:0),Y+Hd*i/n);g.closePath();g.fill();}
+  else if(p.type==="neon"){g.shadowColor=line;g.shadowBlur=34;g.shadowOffsetY=0;g.strokeStyle=line;g.lineWidth=9;
+    g.fillStyle=hexA(c,0.45);roundPath(g,x0-m*1.5,y0-m*1.2,w+m*3,h+m*2.4,48);g.fill();g.stroke();g.stroke();}
+  g.restore();}
+
+/* ================= キャラの縁取り ================= */
+function outlineImage(c,color){const key=color+c.img.src;if(c._ol&&c._olKey===key)return c._ol;
+  const k=Math.min(1,900/Math.max(c.img.width,c.img.height)),w=Math.round(c.img.width*k),h=Math.round(c.img.height*k),r=Math.max(4,Math.round(h*0.016));
+  const s=document.createElement("canvas");s.width=w;s.height=h;const sg=s.getContext("2d");sg.drawImage(c.img,0,0,w,h);sg.globalCompositeOperation="source-in";sg.fillStyle=color;sg.fillRect(0,0,w,h);
+  const o=document.createElement("canvas");o.width=w+r*2;o.height=h+r*2;const g=o.getContext("2d");
+  for(let i=0;i<24;i++){const a=i/24*Math.PI*2;g.drawImage(s,r+Math.cos(a)*r,r+Math.sin(a)*r);}
+  o._r=r;o._w=w;o._h=h;c._ol=o;c._olKey=key;return o;}
+
+/* ================= 名前を入れて選ぶデザイン ================= */
+function words(){const bs=S.text.blocks,main=bs.find(b=>b.role==="main")||bs[0],sub=bs.find(b=>b.role==="sub")||bs[1];
+  return{main:S.text.name??(main?main.text:"CAFÉ LUNA"),sub:S.text.catch??(sub?sub.text:"cozy room")};}
+function fit(text,font,size,maxW,vertical){const n=[...(text||" ")].length;
+  if(vertical)return Math.max(40,Math.min(size,Math.floor(maxW/(n*1.04))));
+  ctx.save();ctx.font=fontStr({font,size:100});const w=ctx.measureText(text||" ").width;ctx.restore();
+  return Math.max(40,Math.min(size,Math.floor(maxW/w*100)));}
+const T=(role,text,o)=>Object.assign({role,text,fx:"none",align:"l"},o);
+const TEMPLATES=[
+ ["左下どん",w=>({blocks:[T("sub",w.sub,{font:"mincho",size:60,x:0.062,y:0.7,spacing:6,fx:"shadow"}),T("main",w.main,{font:"g_shippori",size:fit(w.main,"g_shippori",235,1250),x:0.055,y:0.91,fx:"shadow"})],
+   scrim:{type:"bottom",amt:0.62,color:"#0a0806"},frame:"none",person:[0.82,0.66,1.35]})],
+ ["まんなか上品",w=>({blocks:[T("main",w.main,{font:"fashion",size:fit(w.main,"fashion",205,1450),x:0.5,y:0.53,align:"c",spacing:8,fx:"shadow"}),T("sub",w.sub,{font:"mincho",size:56,x:0.5,y:0.67,align:"c",spacing:14,fx:"shadow"})],
+   scrim:{type:"vignette",amt:0.5,color:"#0a0806"},frame:"inset2",c1:"#ffffff",c2:"#ffffff",person:[0.86,0.68,1.2]})],
+ ["丸バッジ",w=>({blocks:[T("main",w.main,{font:"g_maru",size:fit(w.main,"g_maru",125,580),x:0.215,y:0.52,align:"c",color:"#ffffff",onPlate:true}),T("sub",w.sub,{font:"g_maru",size:fit(w.sub,"g_maru",46,500),x:0.215,y:0.61,align:"c",onPlate:true})],
+   plate:{type:"circle",color:"#8a5a3b",line:"#f6ecd9"},scrim:{type:"none"},frame:"none",person:[0.82,0.66,1.35]})],
+ ["下の帯",w=>({blocks:[T("main",w.main,{font:"g_klee",size:fit(w.main,"g_klee",155,1150),x:0.05,y:0.93,color:"#2c3e50",onPlate:true}),T("sub",w.sub,{font:"g_klee",size:48,x:0.95,y:0.92,align:"r",color:"#6e8290",onPlate:true})],
+   plate:{type:"band",color:"#fdfaf3",line:"#cfd9de"},scrim:{type:"none"},frame:"none",person:[0.84,0.5,1.0]})],
+ ["斜め帯",w=>({blocks:[T("sub",w.sub,{font:"g_maru",size:54,x:0.06,y:0.69,onPlate:true}),T("main",w.main,{font:"g_dela",size:fit(w.main,"g_dela",170,1150),x:0.055,y:0.87,onPlate:true})],
+   plate:{type:"slant",color:"#e8743c",line:"#ffffff"},scrim:{type:"none"},frame:"none",person:[0.82,0.62,1.4]})],
+ ["看板",w=>({blocks:[T("main",w.main,{font:"g_kaisei",size:fit(w.main,"g_kaisei",155,860),x:0.29,y:0.72,align:"c",color:"#f4e3b8",onPlate:true}),T("sub",w.sub,{font:"mincho",size:fit(w.sub,"mincho",50,800),x:0.29,y:0.83,align:"c",color:"#d9c48f",spacing:8,onPlate:true})],
+   plate:{type:"board",color:"#1d1a14",line:"#caa24f"},scrim:{type:"vignette",amt:0.45,color:"#1a0f08"},frame:"none",grade:{warm:0.25,con:1.08},person:[0.82,0.66,1.3]})],
+ ["ネオン",w=>({blocks:[T("main",w.main,{font:"script",size:fit(w.main,"script",200,1250),x:0.5,y:0.52,align:"c",color:"#ffffff",oc:"#ff4fa8",fx:"neon",onPlate:true}),T("sub",w.sub,{font:"g_maru",size:60,x:0.5,y:0.67,align:"c",color:"#ffffff",oc:"#4fd8ff",fx:"neon",spacing:10,onPlate:true})],
+   plate:{type:"neon",color:"#12081f",line:"#ff4fa8"},scrim:{type:"vignette",amt:0.7,color:"#0b0418"},frame:"none",grade:{bri:0.82,sat:1.15},person:[0.87,0.7,1.15]})],
+ ["ぷっくりポップ",w=>({blocks:[T("main",w.main,{font:"g_mochi",size:fit(w.main,"g_mochi",215,1650),x:0.5,y:0.81,align:"c",color:"#ffffff",oc:"#ef6aa0",fx:"double",rot:-4}),T("sub",w.sub,{font:"g_mochi",size:58,x:0.5,y:0.94,align:"c",color:"#ffffff",oc:"#7a3f6b",fx:"sticker"})],
+   scrim:{type:"none"},frame:"none",deco:"✨",grade:{bri:1.1,sat:1.15},person:[0.85,0.58,1.2]})],
+ ["たてがき",w=>({blocks:[T("main",w.main,{font:"g_shippori",size:fit(w.main,"g_shippori",180,880,true),x:0.905,y:0.1,vertical:true,color:"#ffffff",fx:"shadow"}),T("sub",w.sub,{font:"mincho",size:fit(w.sub,"mincho",54,800,true),x:0.81,y:0.18,vertical:true,fx:"shadow",spacing:6})],
+   scrim:{type:"vignette",amt:0.45,color:"#0a0806"},frame:"none",person:[0.18,0.66,1.35]})],
+ ["ななめ分け",w=>({blocks:[T("main",w.main,{font:"serifIt",size:fit(w.main,"serifIt",200,1250),x:0.05,y:0.23,fx:"shadow"}),T("sub",w.sub,{font:"serifIt",size:84,x:0.95,y:0.93,align:"r",fx:"shadow"})],
+   scrim:{type:"both",amt:0.5,color:"#0a0806"},frame:"none",person:[0.17,0.68,1.2]})],
+ ["雲ふだ",w=>({blocks:[T("main",w.main,{font:"g_maru",size:fit(w.main,"g_maru",150,1000),x:0.5,y:0.79,align:"c",color:"#4a6a8a",onPlate:true}),T("sub",w.sub,{font:"g_maru",size:50,x:0.5,y:0.89,align:"c",color:"#8aa4bd",onPlate:true})],
+   plate:{type:"cloud",color:"#ffffff"},scrim:{type:"none"},frame:"none",deco:"⭐",grade:{bri:1.08},person:[0.85,0.55,1.15]})],
+ ["手書きメモ",w=>({blocks:[T("main",w.main,{font:"g_yomogi",size:fit(w.main,"g_yomogi",165,950),x:0.07,y:0.81,color:"#5a4633",onPlate:true}),T("sub",w.sub,{font:"g_yomogi",size:56,x:0.07,y:0.91,color:"#8b735c",onPlate:true})],
+   plate:{type:"paper",color:"#f7efdc"},scrim:{type:"none"},frame:"none",person:[0.82,0.66,1.3]})],
+ ["うす板まんなか",w=>({blocks:[T("main",w.main,{font:"g_klee",size:fit(w.main,"g_klee",185,1350),x:0.5,y:0.51,align:"c",onPlate:true}),T("sub",w.sub,{font:"g_klee",size:58,x:0.5,y:0.65,align:"c",spacing:8,onPlate:true})],
+   plate:{type:"soft",color:"#1f2a36"},scrim:{type:"none"},frame:"hairline",c1:"#ffffff",c2:"#ffffff",person:[0.87,0.68,1.15]})],
+ ["おしらせ札",w=>({blocks:[T("sub",w.sub,{font:"g_maru",size:fit(w.sub,"g_maru",70,850),x:0.058,y:0.15,onPlate:true}),T("main",w.main,{font:"g_dela",size:fit(w.main,"g_dela",190,1300),x:0.05,y:0.91,color:"#ffffff",oc:"#23303d",fx:"both"})],
+   plate:{type:"card",color:"#d92f62"},scrim:{type:"bottom",amt:0.35,color:"#0a0806"},frame:"none",person:[0.83,0.62,1.35]})]
+];
+function setTemplate(make){const w=words(),d=make(w);
+  S.text.blocks=d.blocks.filter(b=>b.text).map(b=>newBlock(b));
+  S.text.plate=Object.assign({type:"none",color:"#2c3e50",line:"#ffffff"},d.plate);
+  Object.assign(S.scrim,d.scrim);
+  Object.assign(S.frame,{type:d.frame||"none",type2:"none",deco:d.deco||"none",decoSize:1,decoPos:d.deco?"diag":"all",alpha:1,thick:0.02,inset:0.01,tex:"none",line:"normal"});
+  if(d.c1){S.frame.c1=d.c1;S.frame.c2=d.c2;}
+  const g=d.grade||{};Object.assign(S.room,{shape:"rect",pat:"none",edgeBlur:0,fade:"none",bri:g.bri??1,con:g.con??1,sat:g.sat??1,warm:g.warm??0});
+  if(d.person&&S.people.length){const p=S.people[0];p.x=d.person[0];p.y=d.person[1];p.scale=d.person[2];}}
+function applyTemplate(make){setTemplate(make);selId=S.text.blocks.length?S.text.blocks[S.text.blocks.length-1].id:null;
+  const m=S.text.blocks.find(b=>b.role==="main");if(m)selId=m.id;syncAll();}
+function staleThumbs(){document.querySelectorAll(".tpl .look canvas").forEach(c=>{c._img=undefined;});clearTimeout(staleThumbs.t);staleThumbs.t=setTimeout(refreshThumbs,350);}
+function setWord(role,key,value){S.text[key]=value;
+  let b=S.text.blocks.find(x=>x.role===role)||S.text.blocks[role==="main"?0:1];
+  if(b){b.role=role;b.text=value;}else if(value){S.text.blocks.push(newBlock({role,text:value,y:role==="main"?0.82:0.92}));}
+  buildBlockTabs();renderEditor();render();staleThumbs();}
+function buildTemplates(){document.querySelectorAll(".tpl").forEach(root=>{
+  root.innerHTML='<div class="row"><input type="text" class="tplName" placeholder="お店・お部屋の名前"></div><div class="row"><input type="text" class="tplCatch" placeholder="ひとこと（例：作業歓迎）"></div><div class="gal g2c"></div>';
+  const g=root.querySelector(".gal");
+  TEMPLATES.forEach(([name,make])=>{const b=lookButton(name,name,lookDraw(()=>setTemplate(make)));b.onclick=()=>applyTemplate(make);g.appendChild(b);});
+  root.querySelector(".tplName").oninput=e=>{setWord("main","name",e.target.value);syncWords(e.target);};
+  root.querySelector(".tplCatch").oninput=e=>{setWord("sub","catch",e.target.value);syncWords(e.target);};});syncWords();}
+function syncWords(skip){const w=words();document.querySelectorAll(".tplName").forEach(i=>{if(i!==skip)i.value=w.main;});
+  document.querySelectorAll(".tplCatch").forEach(i=>{if(i!==skip)i.value=w.sub;});}
 
 /* ---------- drag ---------- */
 let drag=null;const clamp=(v,a,b)=>Math.min(b,Math.max(a,v));
@@ -2086,9 +2198,9 @@ function lookButton(title,caption,draw){const b=document.createElement("div");b.
   if(caption){const s=document.createElement("span");s.textContent=caption;b.appendChild(s);}
   thumbSeen.observe(c);return b;}
 function lookDraw(change){return c=>{
-  const keep={room:Object.assign({},S.room),scrim:Object.assign({},S.scrim),frame:Object.assign({},S.frame),bg:Object.assign({},S.bg),blocks:S.text.blocks,sel:selId,ex:exporting};
+  const keep={room:Object.assign({},S.room),scrim:Object.assign({},S.scrim),frame:Object.assign({},S.frame),bg:Object.assign({},S.bg),blocks:S.text.blocks,plate:S.text.plate,pos:S.people.map(p=>[p.x,p.y,p.scale]),sel:selId,ex:exporting};
   change();exporting=true;selId=null;render();c.getContext("2d").drawImage(cv,0,0,c.width,c.height);
-  Object.assign(S.room,keep.room);Object.assign(S.scrim,keep.scrim);Object.assign(S.frame,keep.frame);Object.assign(S.bg,keep.bg);S.text.blocks=keep.blocks;selId=keep.sel;
+  Object.assign(S.room,keep.room);Object.assign(S.scrim,keep.scrim);Object.assign(S.frame,keep.frame);Object.assign(S.bg,keep.bg);S.text.blocks=keep.blocks;S.text.plate=keep.plate;S.people.forEach((p,i)=>{[p.x,p.y,p.scale]=keep.pos[i];});selId=keep.sel;
   render();exporting=keep.ex;};}
 // gallery
 function miniRegion(){return{x:9,y:9,w:150,h:78};}
@@ -2133,7 +2245,7 @@ function markDeco(){document.querySelectorAll("#decoChips .decoc").forEach(b=>b.
 // people
 on("addChar","click",()=>$("charFile").click());
 on("charFile","change",e=>loadImg(e,addPerson));
-function addPerson(img){S.people.push({img,x:0.7,y:0.7,scale:0.9,flip:false,name:"人物"+(S.people.reduce((m,p)=>Math.max(m,+p.name.slice(2)||0),0)+1)});buildCharList();render();}
+function addPerson(img){S.people.push({img,x:0.82,y:0.66,scale:1.3,flip:false,edge:"white",name:"人物"+(S.people.reduce((m,p)=>Math.max(m,+p.name.slice(2)||0),0)+1)});buildCharList();render();}
 function loadImg(e,cb){const f=e.target.files[0];if(!f)return;const img=new Image();img._blob=f;img.onload=()=>cb(img);img.onerror=()=>alert("画像を読み込めなかった。別の画像で試してね。");img.src=URL.createObjectURL(f);e.target.value="";}
 // room image (this wiring was missing in v0.3 → fixed)
 on("roomBtn","click",()=>$("roomFile").click());
@@ -2144,8 +2256,10 @@ function buildCharList(){const list=$("charList");list.innerHTML="";S.people.for
   card.innerHTML=`<div class="top"><img class="thumb" src="${c.img.src}"><div class="nm">${c.name}</div>
     <button class="btn ghost" data-act="flip" style="height:34px;padding:0 10px">反転</button>
     <button class="btn ghost" data-act="del" style="height:34px;padding:0 10px">削除</button></div>
+    <div class="seg" data-act="edge" style="margin-bottom:8px">${[["none","フチなし"],["white","白フチ"],["glow","光る"]].map(([v,n])=>`<button data-v="${v}" class="${(c.edge||"none")===v?"on":""}">${n}</button>`).join("")}</div>
     <label style="font-size:11px;color:var(--ink-soft);font-weight:700">大きさ</label>
     <input type="range" data-act="scale" min="20" max="180" value="${Math.round(c.scale*100)}">`;
+  card.querySelectorAll('[data-act=edge] button').forEach(b=>b.onclick=()=>{c.edge=b.dataset.v;buildCharList();render();});
   card.querySelector('[data-act=flip]').onclick=()=>{c.flip=!c.flip;render();};
   card.querySelector('[data-act=del]').onclick=()=>{S.people.splice(i,1);buildCharList();render();};
   card.querySelector('[data-act=scale]').oninput=ev=>{c.scale=+ev.target.value/100;render();};
@@ -2171,6 +2285,9 @@ function renderEditor(){const el=$("blockEditor");const b=S.text.blocks.find(x=>
       <div class="cwrap" style="margin-top:9px">
       <div class="ci"><input type="color" id="be_color" value="${b.color}"><small>文字</small></div>
       <div class="ci"><input type="color" id="be_oc" value="${b.oc}"><small>飾り</small></div></div></div>
+    <div class="row"><label>下じき</label><div class="chips" id="be_plate">${PLATES.map(([v,n])=>`<button class="chip ${(b.onPlate?(S.text.plate||{}).type||"none":"none")===v?"on":""}" data-v="${v}">${n}</button>`).join("")}</div>
+      <div class="cwrap" style="margin-top:9px"><div class="ci"><input type="color" id="be_pc" value="${(S.text.plate||{}).color||"#2c3e50"}"><small>板</small></div>
+      <div class="ci"><input type="color" id="be_pl" value="${(S.text.plate||{}).line||"#ffffff"}"><small>線</small></div></div></div>
     <div class="row"><label>大きさ <span class="val" id="be_sizeV">${Math.round(b.size)}</span></label><input type="range" id="be_size" min="30" max="320" value="${Math.round(b.size)}"></div>
     <div class="row"><label>傾き <span class="val" id="be_rotV">${b.rot||0}°</span></label><input type="range" id="be_rot" min="-30" max="30" value="${b.rot||0}"></div>
     ${seg_("be_vert","向き",[["0","横書き"],["1","縦書き"]],b.vertical?"1":"0")}
@@ -2195,7 +2312,7 @@ function renderEditor(){const el=$("blockEditor");const b=S.text.blocks.find(x=>
   const pick=(id,fn)=>{const w=$(id);w.querySelectorAll("button").forEach(btn=>btn.onclick=()=>{
     w.querySelectorAll("button").forEach(z=>z.classList.toggle("on",z===btn));fn(btn.dataset.v);render();});};
   $("be_more").querySelector(".foldhead").onclick=()=>$("be_more").classList.toggle("open");
-  $("be_text").oninput=e=>{b.text=e.target.value;render();buildBlockTabs();redraw();};
+  $("be_text").oninput=e=>{b.text=e.target.value;if(b.role){S.text[b.role==="main"?"name":"catch"]=b.text;syncWords();staleThumbs();}render();buildBlockTabs();redraw();};
   $("be_size").oninput=e=>{b.size=+e.target.value;$("be_sizeV").textContent=e.target.value;render();};
   $("be_rot").oninput=e=>{b.rot=+e.target.value;$("be_rotV").textContent=e.target.value+"°";render();};
   $("be_sp").oninput=e=>{b.spacing=+e.target.value;$("be_spV").textContent=e.target.value;render();};
@@ -2206,6 +2323,9 @@ function renderEditor(){const el=$("blockEditor");const b=S.text.blocks.find(x=>
     d.onclick=()=>{b.color=a;b.oc=o;$("be_color").value=a;$("be_oc").value=o;render();styles();};$("be_sets").appendChild(d);});
   pick("be_font",v=>{b.font=v;redraw();});
   pick("be_fx",v=>{b.fx=v;});
+  pick("be_plate",v=>{if(v==="none"){b.onPlate=false;return;}S.text.plate=Object.assign({color:"#2c3e50",line:"#ffffff"},S.text.plate,{type:v});b.onPlate=true;});
+  $("be_pc").oninput=e=>{S.text.plate.color=e.target.value;render();};
+  $("be_pl").oninput=e=>{S.text.plate.line=e.target.value;render();};
   pick("be_vert",v=>b.vertical=v==="1");
   pick("be_align",v=>b.align=v);
   pick("be_fade",v=>b.fade=v);
@@ -2685,6 +2805,7 @@ buildBlockTabs();renderEditor();render();
 on("mEasy","click",()=>{document.body.classList.add("easy");$("modeOv").remove();});
 on("mCustom","click",()=>$("modeOv").remove());
 on("easyImg","click",()=>$("roomFile").click());
+on("tplImg","click",()=>$("roomFile").click());
 on("easyDl","click",()=>$("dl").click());
 function shuffleLook(){const names=Object.keys(PRESETS);
   const k=names[Math.floor(Math.random()*names.length)];
@@ -2713,7 +2834,7 @@ function imgId(img){if(!img)return null;
   IMGS.set(img._id,img);return img._id;}
 const clean=o=>JSON.parse(JSON.stringify(o,(k,v)=>(k==="img"||k.startsWith("_"))?undefined:v));
 function snapshot(){return JSON.stringify({room:clean(S.room),roomImg:imgId(S.room.img),scrim:S.scrim,frame:S.frame,bg:S.bg,
-  blocks:clean(S.text.blocks),people:S.people.map(p=>Object.assign(clean(p),{imgId:imgId(p.img)}))});}
+  blocks:clean(S.text.blocks),plate:S.text.plate,name:S.text.name,catch:S.text.catch,people:S.people.map(p=>Object.assign(clean(p),{imgId:imgId(p.img)}))});}
 function syncAll(){
   syncUI();
   [["zoom",S.room.zoom],["edgeBlur",S.room.edgeBlur],["bri",S.room.bri],["con",S.room.con],["sat",S.room.sat],["warm",S.room.warm],
@@ -2722,12 +2843,12 @@ function syncAll(){
   if($("bgAng"))$("bgAng").value=S.bg.ang;if($("bgAngV"))$("bgAngV").textContent=S.bg.ang+"°";
   $("patAreaSeg").querySelectorAll("button").forEach(b=>b.classList.toggle("on",b.dataset.v===(S.room.patArea||"all")));
   const fs=$("fadeSeg");if(fs)fs.querySelectorAll("button").forEach(b=>b.classList.toggle("on",b.dataset.v===S.room.fade));
-  buildBlockTabs();renderEditor();buildCharList();refreshGallery();render();}
+  buildBlockTabs();renderEditor();buildCharList();refreshGallery();syncWords();render();}
 function bumpUid(){S.text.blocks.forEach(b=>{uid=Math.max(uid,+String(b.id).slice(1)||0);});}
 function restore(json){const d=JSON.parse(json);
   Object.assign(S.room,d.room);S.room.img=d.roomImg?IMGS.get(d.roomImg)||null:null;
   Object.assign(S.scrim,d.scrim);Object.assign(S.frame,d.frame);Object.assign(S.bg,d.bg);
-  S.text.blocks=d.blocks;bumpUid();
+  S.text.blocks=d.blocks;S.text.plate=d.plate||{type:"none"};S.text.name=d.name;S.text.catch=d.catch;bumpUid();
   S.people=d.people.map(p=>{const o=Object.assign({},p,{img:IMGS.get(p.imgId)});delete o.imgId;return o;}).filter(p=>p.img);
   if(!S.text.blocks.some(b=>b.id===selId))selId=S.text.blocks.length?S.text.blocks[0].id:null;
   syncAll();}
@@ -2805,11 +2926,11 @@ cv.addEventListener("wheel",e=>{const p=toCanvas(e),k=e.deltaY<0?1.06:1/1.06;
 
 /* ---- いつものデザイン ---- */
 let designs=[];
-function designData(){return JSON.parse(JSON.stringify({scrim:S.scrim,frame:S.frame,bg:S.bg,blocks:clean(S.text.blocks),
+function designData(){return JSON.parse(JSON.stringify({scrim:S.scrim,frame:S.frame,bg:S.bg,blocks:clean(S.text.blocks),plate:S.text.plate,
   room:(({img,zoom,ox,oy,...rest})=>rest)(S.room)}));}
 function applyDesign(d){const x=JSON.parse(JSON.stringify(d));
   Object.assign(S.scrim,x.scrim);Object.assign(S.frame,x.frame);Object.assign(S.bg,x.bg);Object.assign(S.room,x.room);
-  S.text.blocks=x.blocks.map(b=>Object.assign(b,{id:nid()}));selId=null;syncAll();}
+  S.text.blocks=x.blocks.map(b=>Object.assign(b,{id:nid()}));S.text.plate=x.plate||{type:"none"};S.text.name=S.text.catch=undefined;selId=null;syncAll();}
 function buildMine(){document.querySelectorAll(".mine").forEach(root=>{
   root.innerHTML='<div class="gcat">いつもの</div>';
   const g=document.createElement("div");g.className="gal";
@@ -2831,6 +2952,7 @@ async function addDesign(){
   exporting=false;selId=keep;render();
   if(await saveDesigns([{thumb:t.toDataURL("image/jpeg",0.8),data:designData()},...designs]))buildMine();}
 dbGet("favs").then(v=>{favs=v||[];buildFavs();}).catch(()=>{});
+buildTemplates();
 dbGet("designs").then(d=>{designs=d||[];buildMine();}).catch(()=>buildMine());
 </script>
 </body>

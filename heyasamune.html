@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>部屋サムネくん v0.3</title>
+<title>部屋サムネくん ver 2.0</title>
 <style>
   :root{
     --paper:#f6f0e4;        /* 生成り */
@@ -421,6 +421,7 @@
   .favBtn.fav{color:#e8a317}
   .decoc{width:44px;height:44px;border:1px solid var(--line);border-radius:10px;background:#fff;font-size:23px;cursor:pointer;padding:0;line-height:1}
   .decoc.on{border-color:var(--blue);box-shadow:0 0 0 2px var(--accent-soft)}
+  .ver{display:inline-block;margin-left:8px;padding:2px 9px;border-radius:999px;background:var(--blue);color:#fff;font-family:var(--sans);font-style:normal;font-size:11px;font-weight:700;letter-spacing:.06em;vertical-align:middle;white-space:nowrap}
 </style>
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Zen+Maru+Gothic:wght@900&family=Mochiy+Pop+One&family=Hachi+Maru+Pop&family=Yomogi&family=Yusei+Magic&family=Klee+One:wght@600&family=Kaisei+Decol:wght@700&family=Shippori+Mincho:wght@800&family=Dela+Gothic+One&family=Reggae+One&family=DotGothic16&family=Pacifico&display=swap" rel="stylesheet">
@@ -447,7 +448,7 @@
 
 <div class="panel">
   <div class="brand">
-    <div class="bLogo">部屋サムネ<span class="dot">くん</span></div>
+    <div class="bLogo">部屋サムネ<span class="dot">くん</span><span class="ver">ver 2.0</span></div>
     <div class="bSub">room thumbnail atelier</div>
   </div>
   <div class="tabs" id="tabs">
@@ -605,9 +606,9 @@
 
 <div class="modeOv" id="modeOv">
   <div class="modeCard">
-    <div class="mTitle">部屋サムネ<span class="dot">くん</span></div>
-    <button class="mBtn" id="mEasy"><b>おまかせ</b><span>写真をえらんで、雰囲気をタップするだけ</span></button>
-    <button class="mBtn ghost" id="mCustom"><b>カスタム</b><span>枠・文字・模様まで じぶんで細かく</span></button>
+    <div class="mTitle">部屋サムネ<span class="dot">くん</span><span class="ver">ver 2.0</span></div>
+    <button class="mBtn" id="mCustom"><b>カスタム</b><span>枠・文字・模様まで じぶんで細かく</span></button>
+    <button class="mBtn ghost" id="mEasy"><b>おまかせ</b><span>写真をえらんで、雰囲気をタップするだけ</span></button>
   </div>
 </div>
 
@@ -2761,7 +2762,7 @@ dbGet("work").then(w=>{const ov=$("modeOv");if(!w||!ov)return;
   b.innerHTML="<b>つづきから</b><span>前に作っていたサムネを開く</span>";
   b.onclick=async()=>{b.disabled=true;await resumeWork(w);document.body.classList.toggle("easy",!!w.easy);ov.remove();};
   ov.querySelector(".mTitle").after(b);
-  $("mEasy").classList.add("ghost");}).catch(()=>{});
+  $("mCustom").classList.add("ghost");}).catch(()=>{});
 async function resetAll(){noSave=true;clearTimeout(commitTimer);
   try{await saving;await dbDel("work");for(const k of await dbKeys())if(String(k).startsWith("img:"))await dbDel(k);}catch(e){}
   location.reload();}

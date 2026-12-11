@@ -267,8 +267,8 @@ aside::-webkit-scrollbar { width: 0; height: 0; display: none; }
 .item:hover { background: var(--bg-soft); }
 .item.active { box-shadow: inset 3px 0 0 var(--accent); background: rgba(91,156,184,0.12); }
 
-.item-icon-slot { grid-area: icon; width: 24px; height: 16px; display: flex; align-items: center; overflow: hidden; }
-.item-icon { height: 14px; width: auto; max-width: 24px; object-fit: contain; display: block; opacity: 0.85; }
+.item-icon-slot { grid-area: icon; width: 24px; height: 22px; display: flex; align-items: center; overflow: hidden; }
+.item-icon { height: 22px; width: 22px; object-fit: contain; display: block; }
 .item-icon-svg { color: var(--accent); opacity: 0.7; display: block; margin: 0 auto; }
 .item.active .item-icon-svg { opacity: 1; }
 .item-label { grid-area: label; font-size: 12px; line-height: 1.35; }
@@ -7114,6 +7114,225 @@ const CATEGORIES = [
     { name: 'ウィスキーボトル', w: 55, h: 41 },
   ]},
 ];
+/* ===== アイテムアイコン自動生成 (オリジナルイラスト) =====
+   ・形の縦横比 = アイテム比 (w:h)   ・大きさ = XL〜SS の段階で大小を表現
+   ・ドリンクは比率=ラベル面の比率として、瓶/缶の上にラベルを描く */
+const ItemIcons = (function () {
+  const ST = '#46788f', DK = '#2f5568', FL = '#e2eff5', AC = '#f2b84b', WH = '#ffffff';
+  const f = v => +(+v).toFixed(2);
+  const rect = (x, y, w, h, r = 1, fill = FL, st = ST, sw = 1.4) => `<rect x="${f(x)}" y="${f(y)}" width="${f(Math.max(.1, w))}" height="${f(Math.max(.1, h))}" rx="${f(r)}" fill="${fill}" stroke="${st}" stroke-width="${sw}"/>`;
+  const circ = (cx, cy, r, fill = FL, st = ST, sw = 1.4) => `<circle cx="${f(cx)}" cy="${f(cy)}" r="${f(Math.max(.1, r))}" fill="${fill}" stroke="${st}" stroke-width="${sw}"/>`;
+  const ell = (cx, cy, rx, ry, fill = FL, st = ST, sw = 1.4) => `<ellipse cx="${f(cx)}" cy="${f(cy)}" rx="${f(rx)}" ry="${f(ry)}" fill="${fill}" stroke="${st}" stroke-width="${sw}"/>`;
+  const path = (d, fill = 'none', st = ST, sw = 1.4) => `<path d="${d}" fill="${fill}" stroke="${st}" stroke-width="${sw}" stroke-linecap="round" stroke-linejoin="round"/>`;
+  const line = (x1, y1, x2, y2, sw = 1.2, st = ST) => path(`M${f(x1)} ${f(y1)}L${f(x2)} ${f(y2)}`, 'none', st, sw);
+  const pic = (x, y, w, h) => (w < 8 || h < 8) ? '' :
+    circ(x + w * .72, y + h * .3, Math.min(w, h) * .1, AC, 'none', 0) +
+    path(`M${f(x + w * .12)} ${f(y + h * .82)}L${f(x + w * .4)} ${f(y + h * .46)}L${f(x + w * .58)} ${f(y + h * .68)}L${f(x + w * .7)} ${f(y + h * .56)}L${f(x + w * .88)} ${f(y + h * .82)}`, 'none', ST, 1.1);
+  const ground = (x, y, w) => line(x - 2, y, x + w + 2, y, 1.3, '#9db4c0');
+
+  function drink(n, R) {
+    const cx = 16;
+    let kind = 'bottle', body = '#cfe7d4', neckW = .3, neckH = .28, cap = AC, H = 27, W = 11;
+    if (n.includes('缶')) { kind = 'can'; W = n.includes('500') ? 11 : 11; H = n.includes('500') ? 27 : 23; body = '#d8e6ee'; }
+    else if (n.includes('PET')) { body = '#e9f6fb'; cap = '#4a9bd0'; W = 11; H = 27; neckW = .38; neckH = .2; }
+    else if (n.includes('サイダー')) { body = '#cfeaf5'; W = 9; H = 25; cap = '#d9534f'; }
+    else if (n.includes('ビール')) { body = '#d9a35b'; W = 9; H = 25; cap = '#8a5a1f'; }
+    else if (n.includes('ワイン')) { body = '#7aa488'; W = 9; H = 26; neckW = .26; neckH = .32; cap = '#7a2f3a'; }
+    else if (n.includes('シャンパン')) { body = '#5f8f6d'; W = 11; H = 27; neckW = .26; neckH = .34; cap = AC; }
+    else if (n.includes('四合')) { body = '#cfe0e8'; W = 9; H = 24; neckW = .28; neckH = .3; cap = '#c9c9c9'; }
+    else if (n.includes('一升')) { body = '#cfe0e8'; W = 12; H = 28; neckW = .3; neckH = .3; cap = '#c9c9c9'; }
+    else if (n.includes('ウィスキー')) { body = '#e2b66a'; W = 12; H = 24; neckW = .34; neckH = .22; cap = '#6b4a2b'; }
+    const x = cx - W / 2, y = (32 - H) / 2;
+    let s = '';
+    let by, bh;
+    if (kind === 'can') {
+      s += rect(x, y, W, H, 2.2, body) + line(x + 1, y + 3, x + W - 1, y + 3, 1) + line(x + 1, y + H - 3, x + W - 1, y + H - 3, 1);
+      by = y + 5; bh = H - 10;
+    } else {
+      const nw = W * neckW * 1.6, nh = H * neckH;
+      s += path(`M${f(cx - nw / 2)} ${f(y)}h${f(nw)}v${f(nh - 3)}Q${f(cx + nw / 2)} ${f(y + nh)} ${f(x + W)} ${f(y + nh + 4)}V${f(y + H - 2)}Q${f(x + W)} ${f(y + H)} ${f(x + W - 2)} ${f(y + H)}H${f(x + 2)}Q${f(x)} ${f(y + H)} ${f(x)} ${f(y + H - 2)}V${f(y + nh + 4)}Q${f(cx - nw / 2)} ${f(y + nh)} ${f(cx - nw / 2)} ${f(y + nh - 3)}Z`, body);
+      s += rect(cx - nw / 2 - .3, y - 1.2, nw + .6, 2.6, 1, cap, ST, 1);
+      by = y + nh + 6; bh = H - nh - 9;
+    }
+    const lw = W * .74; let lh = lw / Math.max(.4, Math.min(2.4, R)); lh = Math.min(lh, bh);
+    s += rect(cx - lw / 2, by + (bh - lh) / 2, lw, lh, .8, WH, ST, 1);
+    return s;
+  }
+
+  function plush(n, x, y, w, h) {
+    const cx = x + w / 2, cy = y + h / 2 + 1.5, rx = w * .42, ry = h * .38;
+    let c = '#f4e3cf', ears = '';
+    if (n.includes('いぬ')) { c = '#f2dcc0'; ears = ell(cx - rx * .8, cy - ry * .6, 2.6, 4.2, '#c99a6b') + ell(cx + rx * .8, cy - ry * .6, 2.6, 4.2, '#c99a6b'); }
+    else if (n.includes('ねこ')) { c = '#e6e6ea'; ears = path(`M${f(cx - rx * .85)} ${f(cy - ry * .4)}L${f(cx - rx * .6)} ${f(cy - ry * 1.5)}L${f(cx - rx * .2)} ${f(cy - ry * .85)}Z`, c) + path(`M${f(cx + rx * .85)} ${f(cy - ry * .4)}L${f(cx + rx * .6)} ${f(cy - ry * 1.5)}L${f(cx + rx * .2)} ${f(cy - ry * .85)}Z`, c); }
+    else if (n.includes('うさ')) { c = '#fbeaf0'; ears = ell(cx - rx * .45, cy - ry * 1.35, 2.2, 5, c) + ell(cx + rx * .45, cy - ry * 1.35, 2.2, 5, c); }
+    else { c = '#d9d9de'; ears = circ(cx - rx * .75, cy - ry * .85, 3.2, '#f6c9d4') + circ(cx + rx * .75, cy - ry * .85, 3.2, '#f6c9d4'); }
+    return ears + ell(cx, cy, rx, ry, c) + circ(cx - rx * .35, cy - 1, .9, DK, DK, 0) + circ(cx + rx * .35, cy - 1, .9, DK, DK, 0) + path(`M${f(cx - 1.4)} ${f(cy + 1.8)}Q${f(cx)} ${f(cy + 3)} ${f(cx + 1.4)} ${f(cy + 1.8)}`, 'none', DK, 1);
+  }
+
+  function shape(it, cat) {
+    const n = it.name, has = (...k) => k.some(t => n.includes(t));
+    const R = Math.max(.25, Math.min(4, it.w / it.h));
+    if (cat === 'ドリンク') return drink(n, it.w / it.h);
+    const tier = { XL: 27, LL: 25, L: 23, M: 20, S: 17, SS: 14 };
+    const m = n.match(/(XL|LL|SS|L|M|S)(?=$|[ (（・])/);
+    let S = m ? tier[m[1]] : 22;
+    if (has('スタンド') && !m) S = 20;
+    let w, h;
+    if (R >= 1) { w = S; h = S / R; } else { h = S; w = S * R; }
+    if (h < 6) { h = 6; } if (w < 6) { w = 6; }
+    const standing = has('立て掛け');
+    let x = (32 - w) / 2, y = (32 - h) / 2 - (standing ? 1.5 : 0);
+    const cx = x + w / 2, cy = y + h / 2;
+    let s = '';
+    // ---- 個別 ----
+    if (has('スケートボード')) {
+      s += rect(x, y, w, h, w / 2, '#f4d9b0') + circ(cx, y + h * .2, 1.1, ST, ST, 0) + circ(cx, y + h * .8, 1.1, ST, ST, 0);
+    } else if (has('バスケゴール')) {
+      s += rect(x, y, w, h * .66, 1, WH) + rect(cx - w * .16, y + h * .3, w * .32, h * .26, .5, 'none', '#d9534f', 1.1)
+        + ell(cx, y + h * .72, w * .2, 1.6, 'none', '#e07a2f', 1.5) + path(`M${f(cx - w * .2)} ${f(y + h * .72)}L${f(cx - w * .12)} ${f(y + h)}M${f(cx + w * .2)} ${f(y + h * .72)}L${f(cx + w * .12)} ${f(y + h)}M${f(cx)} ${f(y + h * .74)}V${f(y + h)}`, 'none', '#999', .8);
+    } else if (has('ぬい')) {
+      s += plush(n, x, y, w, h);
+    } else if (has('カプセル')) {
+      s += rect(cx - w * .36, cy, w * .72, h * .5, 1.5, '#e8928c') + circ(cx, cy - h * .02, w * .36, '#dff1fa') + circ(cx - w * .1, cy - h * .08, w * .06, '#f2b84b', ST, .8) + circ(cx + w * .12, cy + h * .02, w * .06, '#e8928c', ST, .8) + rect(cx - 2.2, cy + h * .2, 4.4, 3.4, .8, '#fff');
+    } else if (has('マフラータオル')) {
+      s += rect(x, y, w, h, 1, '#f9e0e6');
+      for (let i = 1; i < 5; i++) s += line(x + w * i / 5, y + 1, x + w * i / 5, y + h - 1, 1, '#e7a2b4');
+      s += line(x + 1.5, y, x + 1.5, y + h, 0.1, ST);
+    } else if (has('飾り皿')) {
+      const r = Math.min(w, h) / 2; s += circ(cx, cy, r, '#fdf7ea') + circ(cx, cy, r * .62, 'none', '#6aa2bd', 1.1) + circ(cx, cy, r * .2, '#f2b84b', 'none', 0);
+    } else if (has('コースター')) {
+      const r = 8.5; s += circ(cx, cy, r, '#f1e3cf') + circ(cx, cy, r * .6, 'none', '#c9a26b', 1);
+    } else if (has('缶バッジ立て')) {
+      s += rect(x, y + h * .35, w, h * .65, 1.2, '#dfe9ee');
+      for (let i = 0; i < 3; i++) { s += circ(x + w * (.2 + .3 * i), y + h * .2, 2.4, '#ffd9a0', ST, 1) }
+    } else if (has('缶バッジ')) {
+      const r = has('L') && !has('M') ? 10.5 : 8.5; s += circ(cx, cy, r, '#ffe3a6') + circ(cx, cy, r * .6, 'none', '#d9a04a', 1) + path(`M${f(cx - 2)} ${f(cy - r - 1)}h4`, 'none', ST, 1.2);
+    } else if (has('キーホルダー')) {
+      const k = has('L') ? 1 : .75;
+      s += circ(cx, 7, 3 * k, 'none', ST, 1.4) + rect(cx - 7 * k, 11, 14 * k, 14 * k, 2, '#ffe0e8') + circ(cx, 18 * 1, 3 * k, '#f2b84b', 'none', 0);
+    } else if (has('フィギュア箱')) {
+      s += rect(x, y, w, h, 1, '#fdf2e0') + rect(x + 2, y + h * .28, w - 4, h * .46, 1, '#e5f2f8') + circ(cx, y + h * .44, 2, '#f2b84b', ST, 1) + rect(cx - 2, y + h * .5, 4, 4.5, 1, '#e8928c', ST, 1);
+    } else if (has('クリアポーチ')) {
+      s += rect(x, y, w, h, 2, 'rgba(226,239,245,.6)') + line(x + 1, y + 3.6, x + w - 1, y + 3.6, 1.1) + rect(cx - 1.5, y + 2.4, 3, 2.4, .6, AC, ST, .8) + pic(x, y + 5, w, h - 6);
+    } else if (has('透明スタンド')) {
+      s += rect(x, y, w, h, 1.2, 'rgba(226,239,245,.55)', ST, 1.3) + rect(cx - Math.max(4, w * .45), y + h, Math.max(8, w * .9), 2.4, 1, '#cfdde5', ST, 1.1);
+    } else if (has('ネオン時計')) {
+      const r = 10.5; s += circ(cx, cy, r + 2.2, 'none', '#f7b6d2', 1.2) + circ(cx, cy, r, '#2f3a52', '#ff7ab6', 1.8) + path(`M${cx} ${f(cy)}V${f(cy - 6)}M${cx} ${f(cy)}L${f(cx + 4)} ${f(cy + 2)}`, 'none', '#ffe0f0', 1.5);
+    } else if (has('カレンダー')) {
+      s += rect(x, y, w, h, 1.5, WH) + rect(x, y, w, h * .22, 1.5, '#e8928c', ST, 1.4);
+      for (let i = 0; i < 3; i++) for (let j = 0; j < 3; j++) s += circ(x + w * (.2 + .3 * i), y + h * (.45 + .2 * j), .9, ST, ST, 0);
+    } else if (has('ホワイトボード')) {
+      s += rect(x, y, w, h * .92, 1.2, WH, '#8a9aa5', 1.8) + rect(x + w * .3, y + h * .86, w * .4, h * .12, .6, '#9aa9b3', ST, 1) + path(`M${f(x + w * .15)} ${f(y + h * .3)}h${f(w * .4)}M${f(x + w * .15)} ${f(y + h * .5)}h${f(w * .6)}`, 'none', '#e8928c', 1.3);
+    } else if (has('黒板')) {
+      s += rect(x, y, w, h * .9, 1, '#3d6b55', '#a98558', 1.9) + rect(x + w * .1, y + h * .88, w * .8, h * .1, .5, '#d1b68b', ST, 1) + path(`M${f(x + w * .15)} ${f(y + h * .3)}h${f(w * .45)}M${f(x + w * .15)} ${f(y + h * .5)}h${f(w * .6)}`, 'none', '#fff', 1.2);
+    } else if (has('冷蔵ショーケース')) {
+      s += rect(x, y, w, h, 1.5, '#dbeef7') + line(x + 1, y + h * .5, x + w - 1, y + h * .5, 1) + line(x + w * .5, y + 1, x + w * .5, y + h - 1, 1) + circ(x + w * .3, y + h * .3, 1.6, '#f2b84b', ST, .8) + circ(x + w * .7, y + h * .7, 1.6, '#e8928c', ST, .8);
+    } else if (has('レコードプレーヤー')) {
+      s += rect(x, y, w, h, 2, '#e6d3bd') + circ(cx - 1.5, cy, w * .33, '#2f3a52', DK, 1.2) + circ(cx - 1.5, cy, 2, '#f2b84b', 'none', 0) + path(`M${f(x + w - 3)} ${f(y + 3)}L${f(cx + 3)} ${f(cy + 2)}`, 'none', DK, 1.4);
+    } else if (has('ゲーム機C')) {
+      s += rect(x, y, w, h * 1.6 > 26 ? 26 : h * 1.6, 2.5, '#e8928c') && '';
+      const H2 = Math.min(26, h * 1.75), Y2 = (32 - H2) / 2;
+      s += rect(x, Y2, w, H2, 2.5, '#e8928c') + rect(x + 2, Y2 + 2, w - 4, H2 * .42, 1, '#dff1fa', ST, 1.4) + line(x + 1, Y2 + H2 * .55, x + w - 1, Y2 + H2 * .55, 1) + rect(x + w * .25, Y2 + H2 * .62, w * .5, H2 * .26, 1, '#fff', ST, 1);
+    } else if (has('ゲーム機F')) {
+      s += rect(x - 1, y + 1, w + 2, h - 2, 3, '#b9d9a5') + rect(x + w * .3, y + h * .22, w * .4, h * .34, 1, '#e8f4dc', ST, 1.1) + circ(x + w * .16, y + h * .7, 1.5, ST, ST, 0) + circ(x + w * .84, y + h * .7, 1.5, '#e8928c', ST, 1);
+    } else if (has('ノートPC')) {
+      const sh = h * .78; s += rect(x + w * .1, y, w * .8, sh, 1.2, '#dff1fa') + path(`M${f(x)} ${f(y + sh + 2)}H${f(x + w)}L${f(x + w * .92)} ${f(y + h)}H${f(x + w * .08)}Z`, '#cdd9df');
+    } else if (has('スケルトンPC')) {
+      s += rect(x, y, w, h, 2, '#e3ecf1') + rect(x + 2, y + 2, w * .62, h - 4, 1, '#bfe3f2', ST, 1.1) + circ(x + 2 + w * .31, y + h * .38, 3.2, 'none', ST, 1.1) + circ(x + w * .83, y + h * .22, 1, '#e8928c', ST, .8);
+    } else if (has('モニタ一体型PC')) {
+      const sh = h * .78; s += rect(x, y, w, sh, 1.5, '#dff1fa') + path(`M${f(cx)} ${f(y + sh)}V${f(y + h - 1)}M${f(cx - w * .16)} ${f(y + h)}H${f(cx + w * .16)}`, 'none', ST, 1.6);
+    } else if (has('モニタ')) {
+      const sh = h * .82; s += rect(x, y, w, sh, 1.2, '#dff1fa') + path(`M${f(cx)} ${f(y + sh)}V${f(y + h - 1)}M${f(cx - w * .12)} ${f(y + h)}H${f(cx + w * .12)}`, 'none', ST, 1.6);
+    } else if (has('スマホスタンド', 'スマホ')) {
+      const st = has('スタンド'); const hh = st ? h - 2.5 : h;
+      s += rect(x, y, w, hh, Math.min(3, w * .25), '#dff1fa') + (hh > 10 ? circ(cx, y + hh - 2, .8, ST, ST, 0) : '') + (st ? rect(cx - Math.max(3, w * .5), y + hh + .5, Math.max(6, w), 2.4, 1, '#cfdde5', ST, 1.1) : '');
+    } else if (has('ガラケー')) {
+      s += rect(x, y, w, h, 2.5, '#d9dde6') + rect(x + w * .15, y + h * .1, w * .7, h * .32, 1, '#dff1fa', ST, 1) + path(`M${f(x + w * .2)} ${f(y + h * .62)}h${f(w * .6)}M${f(x + w * .2)} ${f(y + h * .78)}h${f(w * .6)}`, 'none', ST, 1.3);
+    } else if (has('タブレット')) {
+      const hh = h - 3; s += rect(x, y, w, hh, 2.5, '#dff1fa') + circ(cx, y + hh - 2, .8, ST, ST, 0) + rect(cx - 5, y + hh + .5, 10, 2.4, 1, '#cfdde5', ST, 1.1);
+    } else if (has('液タブ')) {
+      s += rect(x, y, w, h, 1.5, '#dff1fa') + path(`M${f(x + w * .6)} ${f(y + h * .7)}L${f(x + w * .85)} ${f(y + h * .3)}`, 'none', '#e8928c', 2) + path(`M${f(x + w * .2)} ${f(y + h * .7)}q${f(w * .15)} ${f(-h * .35)} ${f(w * .3)} 0`, 'none', ST, 1.2);
+    } else if (has('ブラウン管')) {
+      s += path(`M${f(cx - w * .25)} ${f(y - .5)}L${f(cx - w * .08)} ${f(y + 3)}M${f(cx + w * .25)} ${f(y - .5)}L${f(cx + w * .08)} ${f(y + 3)}`, 'none', ST, 1.2);
+      s += rect(x, y + 3, w, h - 3, 3, '#d9c7aa') + rect(x + 2, y + 5, w * .68, h - 7, 3, '#dff1fa', ST, 1.2) + circ(x + w * .87, y + h * .45, 1.4, ST, ST, 0) + circ(x + w * .87, y + h * .7, 1.4, ST, ST, 0);
+    } else if (has('プロジェクタースクリーン')) {
+      s += rect(x - 1, y, w + 2, 2.6, 1, '#9aa9b3', ST, 1) + rect(x + 1, y + 2.6, w - 2, h - 2.6, .5, WH) + line(cx, y + h, cx, y + h + 1.6, 1.3) + circ(cx, y + h + 2.6, 1, AC, ST, .8);
+    } else if (has('壁掛けテレビ')) {
+      s += rect(x, y, w, h, 1.5, '#dff1fa', DK, 2) + path(`M${f(x + w * .15)} ${f(y + h * .75)}L${f(x + w * .4)} ${f(y + h * .5)}`, 'none', '#fff', 1.2);
+    } else if (has('テレビ')) {
+      const sh = h * .82; s += rect(x, y, w, sh, 1.5, '#dff1fa') + path(`M${f(cx - w * .15)} ${f(y + h)}H${f(cx + w * .15)}M${f(cx)} ${f(y + sh)}V${f(y + h)}`, 'none', ST, 1.6);
+    } else if (has('スクロール') || has('掛け軸')) {
+      s += rect(x - 1.5, y, w + 3, 2.4, 1.1, '#a98558') + rect(x - 1.5, y + h - 2.4, w + 3, 2.4, 1.1, '#a98558') + rect(x, y + 2.4, w, h - 4.8, 0, '#fbf3df', ST, 1.2) + (has('掛け軸') ? line(cx, y + h * .25, cx, y + h * .65, 1.3, '#8a6a42') : pic(x, y + 3, w, h - 6));
+    } else if (has('イーゼル')) {
+      s += path(`M${f(cx)} ${f(y)}L${f(x + 1)} ${f(y + h)}M${f(cx)} ${f(y)}L${f(x + w - 1)} ${f(y + h)}M${f(cx)} ${f(y + h * .45)}V${f(y + h)}`, 'none', '#a98558', 1.6) + rect(x + w * .15, y + h * .12, w * .7, h * .42, .8, WH) + pic(x + w * .15, y + h * .12, w * .7, h * .42);
+    } else if (has('キャンバス')) {
+      s += rect(x, y, w, h, .6, '#fffaf0') + rect(x + 1.2, y + 1.2, w - 2.4, h - 2.4, .3, 'none', '#d8cdb3', .8) + pic(x, y, w, h) + (standing ? ground(x, y + h + 1.8, w) : '');
+    } else if (has('額入り賞状')) {
+      s += rect(x, y, w, h, .8, '#c9a26b', DK, 1.4) + rect(x + 2, y + 2, w - 4, h - 4, .4, '#fffaf0', ST, .8) + path(`M${f(x + w * .22)} ${f(y + h * .38)}h${f(w * .56)}M${f(x + w * .28)} ${f(y + h * .55)}h${f(w * .44)}`, 'none', ST, 1) + circ(cx, y + h * .75, 1.8, '#d9534f', 'none', 0);
+    } else if (has('色紙')) {
+      s += rect(x, y - 1, w, h - 1, .5, '#fff8e5') + pic(x, y - 1, w, h - 1) + path(`M${f(cx - 4)} ${f(y + h + 2)}L${f(cx - 2.5)} ${f(y + h - 1)}H${f(cx + 2.5)}L${f(cx + 4)} ${f(y + h + 2)}Z`, '#cfdde5', ST, 1);
+    } else if (has('アート装飾額')) {
+      s += rect(x, y, w, h, 1.5, '#e8c77a', DK, 1.5) + rect(x + 2.4, y + 2.4, w - 4.8, h - 4.8, .6, WH, ST, 1) + circ(x + 1.2, y + 1.2, 1, DK, 'none', 0) + circ(x + w - 1.2, y + 1.2, 1, DK, 'none', 0) + circ(x + 1.2, y + h - 1.2, 1, DK, 'none', 0) + circ(x + w - 1.2, y + h - 1.2, 1, DK, 'none', 0) + pic(x + 2.4, y + 2.4, w - 4.8, h - 4.8);
+    } else if (has('額', '枠')) {
+      s += rect(x, y, w, h, .8, '#d6b98a', DK, 1.5) + rect(x + 2, y + 2, w - 4, h - 4, .3, WH, ST, .9) + pic(x + 2, y + 2, w - 4, h - 4) + (standing ? ground(x, y + h + 1.8, w) : '');
+    } else if (has('ポストカード')) {
+      s += rect(x, y, w, h, .6, WH) + rect(x + w * .66, y + 2, w * .22, h * .22, .3, '#e8928c', ST, .8) + path(`M${f(x + 2)} ${f(y + h * .55)}h${f(w * .5)}M${f(x + 2)} ${f(y + h * .75)}h${f(w * .5)}`, 'none', ST, 1);
+    } else if (has('名刺')) {
+      s += rect(x, y, w, h, .8, WH) + path(`M${f(x + w * .2)} ${f(y + h * .35)}h${f(w * .6)}M${f(x + w * .2)} ${f(y + h * .52)}h${f(w * .45)}M${f(x + w * .2)} ${f(y + h * .7)}h${f(w * .5)}`, 'none', ST, 1);
+    } else if (has('積みチラシ')) {
+      for (let i = 2; i >= 0; i--) s += rect(x + i * 1.2, y + i * 1.6 - 1.5, w - 3, h - 3, .5, i === 0 ? WH : '#eef4f7');
+      s += path(`M${f(x + 3)} ${f(y + h * .3)}h${f(w * .4)}M${f(x + 3)} ${f(y + h * .5)}h${f(w * .5)}`, 'none', ST, 1);
+    } else if (has('チラシ', '張り紙', '貼り紙')) {
+      s += rect(x, y, w, h, .5, WH) + rect(cx - 2, y - 1.2, 4, 2.6, .5, AC, 'none', 0) + path(`M${f(x + w * .18)} ${f(y + h * .32)}h${f(w * .64)}M${f(x + w * .18)} ${f(y + h * .5)}h${f(w * .5)}M${f(x + w * .18)} ${f(y + h * .68)}h${f(w * .56)}`, 'none', ST, 1.1);
+    } else if (has('ポスター')) {
+      s += rect(x, y, w, h, .5, WH) + rect(x - .5, y - 1, 3, 2.2, .4, AC, 'none', 0) + rect(x + w - 2.5, y - 1, 3, 2.2, .4, AC, 'none', 0) + pic(x, y, w, h);
+    } else if (has('レコード・平')) {
+      s += circ(cx, cy, 10.5, '#2f3a52', DK, 1.3) + circ(cx, cy, 4, '#e8928c', 'none', 0) + circ(cx, cy, .9, WH, 'none', 0);
+    } else if (has('レコード・立')) {
+      s += rect(x, y + 2, w, h - 2, 1, '#f4e3cf') + circ(cx, cy - 2, w * .24, '#2f3a52', DK, 1) + ground(x, y + h + 1.2, w);
+    } else if (has('紙ジャケCD・平')) {
+      s += rect(x, y, w, h, 1, '#f4e3cf') + circ(cx, cy, 6, '#dfe9ee', ST, 1) + circ(cx, cy, 1.4, '#fff', ST, 1);
+    } else if (has('紙ジャケCD・立')) {
+      s += rect(x, y, w, h, 1, '#f4e3cf') + circ(cx, cy, w * .3, '#dfe9ee', ST, 1) + circ(cx, cy, 1.2, '#fff', ST, 1);
+    } else if (has('積み音楽CD')) {
+      for (let i = 0; i < 3; i++) s += rect(x, y + h * .66 - i * (h * .3), w, h * .3, .8, ['#cfe0ec', '#f1dcc0', '#d9ecd6'][i], ST, 1.1) + line(x + 2.2, y + h * .66 - i * (h * .3), x + 2.2, y + h * .96 - i * (h * .3), 1);
+    } else if (has('音楽CD')) {
+      s += rect(x, y, w, h, 1, '#e5eff5') + line(x + 3, y + 1, x + 3, y + h - 1, 1.1) + circ(x + 3 + (w - 3) / 2, cy, (w - 3) * .3, '#d4e6f0', ST, 1) + circ(x + 3 + (w - 3) / 2, cy, 1, WH, ST, 1);
+    } else if (has('積みゲームソフト')) {
+      for (let i = 0; i < 3; i++) s += rect(x + 1, y + h * .64 - i * (h * .3), w - 2, h * .3, .8, ['#d6e8f4', '#f7dcd2', '#dcecd0'][i], ST, 1.1);
+    } else if (has('ゲームソフト', 'PCソフト')) {
+      const pc = has('PCソフト'); s += rect(x, y, w, h, 1.5, pc ? '#d6e0f0' : '#e6e6ea') + rect(x + 2, y + 2.5, w - 4, h * .5, .8, '#dff1fa', ST, 1) + path(`M${f(x + 2.5)} ${f(y + h - 3.5)}h${f(w - 5)}`, 'none', '#e8928c', 1.3) + (has('・立') ? ground(x, y + h + 1.2, w) : '');
+    } else if (has('ポラロイド')) {
+      s += rect(x, y, w, h, 1, WH) + rect(x + 2, y + 2, w - 4, h * .62, .4, '#dff1fa', ST, 1) + pic(x + 2, y + 2, w - 4, h * .62);
+    } else if (has('三角写真立て')) {
+      s += path(`M${f(x + w * .15)} ${f(y + h)}L${f(cx)} ${f(y)}L${f(x + w * .85)} ${f(y + h)}Z`, '#f4e3cf') + rect(cx - w * .16, y + h * .5, w * .32, h * .28, .4, WH, ST, 1);
+    } else if (has('写真立て', 'フォトフレーム')) {
+      const clear = has('透明'), flower = has('お花');
+      s += rect(x, y, w, h, 1.4, clear ? 'rgba(226,239,245,.55)' : flower ? '#fbe3ea' : '#d6b98a', ST, 1.5) + rect(x + 2.2, y + 2.2, w - 4.4, h - 4.4, .3, WH, ST, .9) + pic(x + 2.2, y + 2.2, w - 4.4, h - 4.4) + (flower ? circ(x + 1.4, y + 1.4, 1.6, '#f08fae', 'none', 0) + circ(x + w - 1.4, y + h - 1.4, 1.6, '#f08fae', 'none', 0) : '');
+    } else if (has('スナップ')) {
+      s += rect(x, y, w, h, .6, WH) + rect(x + 1.6, y + 1.6, w - 3.2, h - 3.2, .3, '#e5f1f6', 'none', 0) + pic(x + 1.6, y + 1.6, w - 3.2, h - 3.2);
+    } else if (has('積み')) {
+      for (let i = 0; i < 3; i++) s += rect(x, y + h * .64 - i * (h * .3), w, h * .3, .8, ['#cfe0ec', '#f1dcc0', '#d9ecd6'][i], ST, 1.1) + line(x + w * .2, y + h * .8 - i * (h * .3), x + w * .8, y + h * .8 - i * (h * .3), .9);
+    } else if (has('・立')) {
+      s += rect(x, y, w, h, .8, '#d9e6f0') + line(x + w * .3, y + 1, x + w * .3, y + h - 1, 1) + rect(x + 1, y + h * .2, w * .3 - 1.8, h * .2, .3, AC, 'none', 0) + ground(x, y + h + 1.2, w);
+    } else if (has('マンガ') || has('文庫', '単行本', '洋書')) {
+      const col = has('マンガ') ? '#fbe0cf' : has('洋書') ? '#c9d6e6' : '#e5eff5';
+      s += rect(x, y, w, h, 1, col) + line(x + 2.6, y + 1, x + 2.6, y + h - 1, 1) + rect(x + 4.4, y + h * .15, w - 7, h * .22, .5, WH, ST, .9) + (has('マンガ') ? circ(x + w * .62, y + h * .62, Math.min(w, h) * .12, WH, ST, 1) : '');
+    } else {
+      s += rect(x, y, w, h, 1, FL) + pic(x, y, w, h);
+    }
+    return s;
+  }
+  function make(it, cat) {
+    try {
+      const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">${shape(it, cat)}</svg>`;
+      return 'data:image/svg+xml;utf8,' + encodeURIComponent(svg);
+    } catch (e) { return null; }
+  }
+  return { make, shape };
+})();
+CATEGORIES.forEach(c => c.items.forEach(it => { const ic = ItemIcons.make(it, c.name); if (ic) it.icon = ic; }));
+
 try{ window.__CRE_CATS = CATEGORIES; }catch(e){}
 
 const BRIGHTNESS_STEP = 0.08;

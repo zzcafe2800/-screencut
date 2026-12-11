@@ -2388,6 +2388,15 @@ canvas.deform-active:active { cursor: grabbing; }
 .wc-row.lv1 { background: #fff8e6; }
 .wc-row.lv2 { background: #fdeceb; }
 .wc-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+body.paint-active #canvas{ cursor:crosshair; touch-action:none; }
+.pt-row{ display:flex; align-items:center; gap:6px; margin-top:8px; }
+.pt-row button{ flex:1; padding:7px 4px; border:1.5px solid #cfdde5; background:#fff; border-radius:10px; cursor:pointer; color:#2c3e50; font-size:12px; }
+.pt-row button.active{ background:#5b9cb8; border-color:#5b9cb8; color:#fff; font-weight:700; }
+.pt-row button:disabled{ opacity:.35; cursor:default; }
+.pt-row input[type=color]{ width:44px; height:30px; padding:0; border:0; background:none; }
+.pt-line{ display:flex; align-items:center; gap:8px; margin-top:8px; }
+.pt-line input{ flex:1; }
+.pt-keys{ margin-top:10px; font-size:10px; color:#7f8c9a; }
 .btn.gogh-fit { display: flex; flex-direction: column; align-items: center; line-height: 1.35; padding: 5px 14px; text-transform: none; letter-spacing: 0; border-radius: 12px; }
 .gogh-fit b { font-size: 12px; }
 .gogh-fit b::before { content: 'gogh '; font-weight: 400; opacity: .7; }
@@ -4750,6 +4759,9 @@ body.ratio-guide-on.sidebar-hidden #ratioGuide { display: none; }
               </svg>
             </button>
             <div class="lp-tools-menu" id="lpToolsMenu" hidden>
+              <button type="button" class="lp-tool-item" id="lpPaintBtn" title="ペン・消しゴム (B / E)">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20l4-1L19 8a2.1 2.1 0 00-3-3L5 16z"/></svg><span>ペン</span>
+              </button>
               <button type="button" class="lp-tool-item" id="lpBucketBtn" title="バケツ(色を染める)">
                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                   <path d="M4 11.5l7-7 7.5 7.5-6.3 6.3a2 2 0 01-2.8 0l-4.4-4.4a1.8 1.8 0 010-2.4z"/>
@@ -4797,6 +4809,16 @@ body.ratio-guide-on.sidebar-hidden #ratioGuide { display: none; }
     </div>
 
     <!-- バケツ(色を染める) カード -->
+    <div class="bucket-card" id="paintCard" hidden>
+      <div class="bk-head"><span class="bk-title">ペン・消しゴム</span><button type="button" class="bk-close" id="paintClose" aria-label="閉じる">×</button></div>
+      <div class="pt-row"><button type="button" id="paintPen" class="active" title="B">ペン</button><button type="button" id="paintEraser" title="E">消しゴム</button></div>
+      <div class="pt-row"><input type="color" id="paintColor" value="#e0588f" title="色"><button type="button" id="paintPick" title="画像の色を取る (Alt+クリックでも)">スポイト</button></div>
+      <label class="pt-line">太さ<input type="range" id="paintSize" min="1" max="120" value="12"></label>
+      <label class="pt-line">濃さ<input type="range" id="paintAlpha" min="5" max="100" value="100"></label>
+      <div class="pt-row" id="paintFrameRow" hidden><button type="button" id="paintPrev" title="前のコマ">◀</button><span id="paintFrameNo"></span><button type="button" id="paintNext" title="次のコマ">▶</button><label title="オフにすると、今のコマだけに描きます"><input type="checkbox" id="paintAll" checked>全コマ</label></div>
+      <div class="pt-row"><button type="button" id="paintUndo" disabled title="Ctrl+Z">↶ 戻る</button><button type="button" id="paintRedo" disabled title="Ctrl+Y">↷ 進む</button></div>
+      <div class="pt-keys">B ペン　E 消しゴム　[ ] 太さ　Ctrl+Z 戻る</div>
+    </div>
     <div class="bucket-card" id="bucketCard" hidden>
       <div class="bk-head">
         <span class="bk-title">バケツ</span>
@@ -5189,6 +5211,7 @@ body.ratio-guide-on.sidebar-hidden #ratioGuide { display: none; }
       <span>保存</span>
     </button>
     </span>
+    <button class="tool-btn" id="paintQuick" type="button" title="ペン・消しゴム (B / E)"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20l4-1L19 8a2.1 2.1 0 00-3-3L5 16z"/><path d="M14 7l3 3"/></svg></button>
     <button class="brightness-btn trim-btn" id="trimToggle" title="長さ調節" hidden>
       <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round">
         <!-- timeline with two markers icon -->
@@ -10312,6 +10335,7 @@ function isSingleSelectMode(){
 }
 /* ツールカード(…メニューの機能)を全部閉じ、使用中状態も解除する。exceptId は開いたままにするカード */
 function closeOtherToolCards(exceptId){
+  if(exceptId!=='paintCard' && window.__paintClose) window.__paintClose();
   ['bucketCard','slideshowCard','cropCard','textCard','animCard','memoryCard'].forEach(id=>{
     if(id===exceptId) return;
     const c=document.getElementById(id); if(c) c.hidden=true;
@@ -10631,7 +10655,7 @@ layerPanelToggle.addEventListener('click', () => {
   const tol=document.getElementById('bucketTol'), tolVal=document.getElementById('bucketTolVal');
   const hint=document.getElementById('bucketHint'), resetBtn=document.getElementById('bucketReset'), closeBtn=document.getElementById('bucketClose');
   const scopeRow=document.getElementById('bucketScopeRow'), scopeAll=document.getElementById('bucketScopeAll'), scopeConn=document.getElementById('bucketScopeConn'), decideBtn=document.getElementById('bucketDecide');
-  let mode='color', eyedrop=false, backups={}, dragStart=null, scope='all';
+  let mode='color', eyedrop=false, backups=new Map(), dragStart=null, scope='all';
   function setActive(on){ document.body.classList.toggle('bucket-active', on && !card.hidden); }
   function open(){ if(typeof closeOtherToolCards==='function') closeOtherToolCards('bucketCard'); card.hidden=false; setActive(true); if(state.layers && state.layers.length>=2 && (!state.selectedLayers || state.selectedLayers.size!==1) && hint){ hint.textContent='塗るレイヤーを1つ選んでね'; } }
   function close(){ card.hidden=true; document.body.classList.remove('bucket-active'); eyedrop=false; eyeBtn.classList.remove('active'); dragStart=null; }
@@ -10647,7 +10671,7 @@ layerPanelToggle.addEventListener('click', () => {
   mColor.addEventListener('click', ()=>setMode('color'));
   mRegion.addEventListener('click', ()=>setMode('region'));
   // 決定: ここまでの変更を確定(リセットの戻り先をここにする=戻りすぎ防止)
-  decideBtn.addEventListener('click', ()=>{ backups={}; if(typeof showToast==='function') showToast('バケツの変更を確定しました'); });
+  decideBtn.addEventListener('click', ()=>{ backups.clear(); if(typeof showToast==='function') showToast('バケツの変更を確定しました'); });
   eyeBtn.addEventListener('click', ()=>{ eyedrop=!eyedrop; eyeBtn.classList.toggle('active',eyedrop); hint.textContent = eyedrop ? '画像をタップして色を取得' : (mode==='color'?'画像をタップした色を染めます':'画像をなぞって囲むと、離した時に内側が塗られます'); });
   // 透明(消す)
   const transpBtn=document.getElementById('bucketTransp'); let useTransparent=false;
@@ -10665,31 +10689,13 @@ layerPanelToggle.addEventListener('click', () => {
   }
   function curFrame(){ return targetFrame(); }
   function bkKey(){ const L=selLayer(); return L ? ('L'+state.layers.indexOf(L)+':'+(L.currentFrame||0)) : ('F'+state.currentFrame); }
-  function backup(){ const k=bkKey(), f=targetFrame(); if(!f||!f.canvas) return; if(!backups[k]){ const c=document.createElement('canvas'); c.width=f.canvas.width; c.height=f.canvas.height; c.getContext('2d').drawImage(f.canvas,0,0); backups[k]={ snap:c, target:f.canvas }; } }
+  function backup(){ const t=paintTarget(); if(!t) return; paintDetach(t); paintCanvases(t,true).forEach(cv=>{ if(backups.has(cv)) return; const c=document.createElement('canvas'); c.width=cv.width; c.height=cv.height; c.getContext('2d').drawImage(cv,0,0); backups.set(cv,c); }); }
   function afterEdit(){ try{ if(state._effectCache) state._effectCache={}; }catch(e){} try{ draw(); updateFileSize&&updateFileSize(); }catch(e){} }
   // 表示canvas座標 → 対象フレームcanvas座標
   function toFrame(e){
-    const r=canvas.getBoundingClientRect();
-    const px=(e.clientX-r.left)*(canvas.width/r.width), py=(e.clientY-r.top)*(canvas.height/r.height);
-    const L=selLayer();
-    if(L && L.frames){
-      // 選択レイヤーへマップ (オフセット/拡縮を考慮)
-      const lf=L.frames[L.currentFrame||0]||L.frames[0]; if(!lf||!lf.canvas) return null;
-      const baseScale=state.canvasW/state.naturalW;
-      const drawW=(L.naturalW||lf.canvas.width)*(L.scaleX||1)*baseScale, drawH=(L.naturalH||lf.canvas.height)*(L.scaleY||1)*baseScale;
-      const x0=state.canvasW/2+(L.offsetX||0)-drawW/2, y0=state.canvasH/2+(L.offsetY||0)-drawH/2;
-      const fx=(px-x0)/drawW*lf.canvas.width, fy=(py-y0)/drawH*lf.canvas.height;
-      return { f:lf, fx:Math.round(fx), fy:Math.round(fy) };
-    }
-    const f=state.frames && state.frames[state.currentFrame]; if(!f||!f.canvas) return null;
-    let x=px-state.canvasW/2, y=py-state.canvasH/2;
-    x*=(state.flipH?-1:1); y*=(state.flipV?-1:1);
-    const a=-(state.rotation||0)*Math.PI/180, cs=Math.cos(a), sn=Math.sin(a);
-    const rx=x*cs - y*sn, ry=x*sn + y*cs;
-    const isRot90=(state.rotation===90||state.rotation===270);
-    const dw=isRot90?state.canvasH:state.canvasW, dh=isRot90?state.canvasW:state.canvasH;
-    const fx=(rx+dw/2)*(f.canvas.width/dw), fy=(ry+dh/2)*(f.canvas.height/dh);
-    return {f, fx:Math.round(fx), fy:Math.round(fy)};
+    const t=paintTarget(); if(!t) return null;
+    const q=paintPoint(e,t);
+    return { f:t.frames[t.cur], fx:Math.round(q.x), fy:Math.round(q.y), t };
   }
   function hex2rgb(h){ const n=parseInt(h.slice(1),16); return [(n>>16)&255,(n>>8)&255,n&255]; }
   function replaceColor(p){
@@ -10697,7 +10703,7 @@ layerPanelToggle.addEventListener('click', () => {
     const W=f.canvas.width, H=f.canvas.height;
     if(p.fx<0||p.fy<0||p.fx>=W||p.fy>=H) return;
     const id=ctx2.getImageData(0,0,W,H), d=id.data;
-    const idx=(p.fy*W+p.fx)*4, tr=d[idx],tg=d[idx+1],tb=d[idx+2],ta=d[idx+3];
+    const idx=(p.fy*W+p.fx)*4, ref=p.ref||[d[idx],d[idx+1],d[idx+2],d[idx+3]], tr=ref[0],tg=ref[1],tb=ref[2],ta=ref[3];
     const transTarget = ta < 16;
     const [nr,ng,nb]=hex2rgb(colorIn.value), t=parseInt(tol.value), t2=t*t*3;
     const isMatch=(i)=>{ const a=d[i+3];
@@ -10756,11 +10762,11 @@ layerPanelToggle.addEventListener('click', () => {
     const p=toFrame(e); if(!p) return;
     if(eyedrop){ const ctx2=p.f.canvas.getContext('2d',{willReadFrequently:true}); if(p.fx>=0&&p.fy>=0&&p.fx<p.f.canvas.width&&p.fy<p.f.canvas.height){ const px=ctx2.getImageData(p.fx,p.fy,1,1).data; colorIn.value='#'+[px[0],px[1],px[2]].map(v=>v.toString(16).padStart(2,'0')).join(''); } eyedrop=false; eyeBtn.classList.remove('active'); useTransparent=false; if(transpBtn) transpBtn.classList.remove('active'); e.preventDefault(); e.stopPropagation(); return; }
     if(!bucketReady()){ e.preventDefault(); e.stopPropagation(); return; }   // レイヤーを1つ選ぶまで塗れない
-    if(mode==='color'){ backup(); replaceColor(p); afterEdit(); e.preventDefault(); e.stopPropagation(); }
+    if(mode==='color'){ backup(); const W=p.f.canvas.width, H=p.f.canvas.height; if(p.fx>=0&&p.fy>=0&&p.fx<W&&p.fy<H){ const ref=p.f.canvas.getContext('2d').getImageData(p.fx,p.fy,1,1).data; paintApply(p.t, cv=>replaceColor({f:{canvas:cv}, fx:p.fx, fy:p.fy, ref})); } e.preventDefault(); e.stopPropagation(); }
     else { // 範囲(多角形): クリックで頂点を置く / 始点クリックで閉じて塗る
       const sp=screenPt(e);
       if(lasso && nearStart(sp)){
-        backup(); fillPolygon(lasso.framePts); lasso=null; afterEdit();
+        backup(); paintApply(paintTarget(), cv=>fillPolygon(lasso.framePts.map(q=>({f:{canvas:cv}, fx:q.fx, fy:q.fy})))); lasso=null; afterEdit();
       } else if(lasso){
         lasso.framePts.push(p); lasso.screenPts.push(sp); lasso.cursor=sp; draw(); drawLassoPreview();
       } else {
@@ -10777,17 +10783,17 @@ layerPanelToggle.addEventListener('click', () => {
   // ダブルクリック / 右クリックでも閉じる (3頂点以上)
   canvas.addEventListener('dblclick', e=>{
     if(card.hidden||mode!=='region'||!lasso) return;
-    if(lasso.framePts.length>=3){ backup(); fillPolygon(lasso.framePts); }
+    if(lasso.framePts.length>=3){ backup(); paintApply(paintTarget(), cv=>fillPolygon(lasso.framePts.map(q=>({f:{canvas:cv}, fx:q.fx, fy:q.fy})))); }
     lasso=null; afterEdit(); e.preventDefault(); e.stopPropagation();
   }, true);
   canvas.addEventListener('contextmenu', e=>{
     if(card.hidden||mode!=='region'||!lasso) return;
-    if(lasso.framePts.length>=3){ backup(); fillPolygon(lasso.framePts); }
+    if(lasso.framePts.length>=3){ backup(); paintApply(paintTarget(), cv=>fillPolygon(lasso.framePts.map(q=>({f:{canvas:cv}, fx:q.fx, fy:q.fy})))); }
     lasso=null; afterEdit(); e.preventDefault(); e.stopPropagation();
   });
   resetBtn.addEventListener('click', ()=>{
-    Object.keys(backups).forEach(k=>{ const b=backups[k]; if(b&&b.target&&b.snap){ const c=b.target.getContext('2d'); c.clearRect(0,0,b.target.width,b.target.height); c.drawImage(b.snap,0,0); } });
-    backups={}; lasso=null; afterEdit();
+    backups.forEach((snap,target)=>{ const c=target.getContext('2d'); c.clearRect(0,0,target.width,target.height); c.drawImage(snap,0,0); });
+    backups.clear(); lasso=null; paintRefresh(); afterEdit();
   });
   setMode('color');
 })();
@@ -11094,21 +11100,19 @@ layerPanelToggle.addEventListener('click', () => {
     let sx=Math.round(r.x*inv), sy=Math.round(r.y*inv), sw=Math.round(r.w*inv), sh=Math.round(r.h*inv);
     sx=Math.max(0,Math.min(src.width-1,sx)); sy=Math.max(0,Math.min(src.height-1,sy));
     sw=Math.max(1,Math.min(src.width-sx,sw)); sh=Math.max(1,Math.min(src.height-sy,sh));
-    const out=document.createElement('canvas'); out.width=sw; out.height=sh;
-    out.getContext('2d').drawImage(src, sx,sy,sw,sh, 0,0,sw,sh);
+    // GIFは全部のコマを同じ範囲で切り取る
+    const cropFrame=fr=>{ const o=document.createElement('canvas'); o.width=sw; o.height=sh; o.getContext('2d').drawImage(fr.canvas, sx,sy,sw,sh, 0,0,sw,sh); return { canvas:o, delay:fr.delay }; };
     const L=cropEd.L, idx=cropEd.idx;
     if(L && idx>=1){
       // 追加レイヤー: そのレイヤーを範囲だけにする。切り取り後もその場に残す
       const oldCenter=layerImgToScreen(L, sx+sw/2, sy+sh/2);
-      L.frames=[{ canvas:out, delay:(L.frames[0]&&L.frames[0].delay)||100 }];
+      L.frames=L.frames.map(cropFrame);
       L.currentFrame=0; L.naturalW=sw; L.naturalH=sh; L._simpCache=null;
       L.offsetX=oldCenter.x-state.canvasW/2; L.offsetY=oldCenter.y-state.canvasH/2;
     } else {
       // ベース(単一画像 or レイヤー0): 出力を作り直し
-      const f=(state.frames && (state.frames[state.currentFrame]||state.frames[0])) || {};
-      f.canvas=out; if(f.delay==null) f.delay=0;
-      state.frames=[f]; state.currentFrame=0; state.naturalW=sw; state.naturalH=sh;
-      if(state.layers && state.layers[0]){ const L0=state.layers[0]; L0.frames=[{ canvas:out, delay:(f.delay||0) }]; L0.currentFrame=0; L0.naturalW=sw; L0.naturalH=sh; L0._simpCache=null; L0.offsetX=0; L0.offsetY=0; L0.scaleX=1; L0.scaleY=1; }
+      state.frames=state.frames.map(cropFrame); state.currentFrame=0; state.naturalW=sw; state.naturalH=sh; state._simpCache=null;
+      if(state.layers && state.layers[0]){ const L0=state.layers[0]; L0.frames=state.frames.map(fr=>({ canvas:fr.canvas, delay:fr.delay })); L0.currentFrame=0; L0.naturalW=sw; L0.naturalH=sh; L0._simpCache=null; L0.offsetX=0; L0.offsetY=0; L0.scaleX=1; L0.scaleY=1; }
       if(typeof recalculateFrame==='function') recalculateFrame();
       if(typeof recomputeLayout==='function') recomputeLayout();
     }
@@ -17619,6 +17623,282 @@ function compositeAllLayers() {
   return out;
 }
 
+/* ===== ペン・消しゴム・戻る/進む (バケツも同じ仕組みで全コマに効く) ===== */
+const paintHist = { undo: [], redo: [] };
+const PAINT_HIST_MAX = 300 * 1048576;
+
+/* 塗る相手: レイヤーを1つ選んでいればそれ、なければベース画像 */
+function paintTarget() {
+  if (!state.loaded || !state.frames.length) return null;
+  let idx = 0;
+  if (state.layers.length >= 2 && state.selectedLayers.size === 1) idx = state.selectedLayers.values().next().value;
+  const L = state.layers[idx] || null;
+  const frames = idx > 0 ? L.frames : state.frames;
+  const cur = Math.min(frames.length - 1, (idx > 0 ? L.currentFrame : state.currentFrame) || 0);
+  return { idx, L, frames, cur };
+}
+/* 画面の位置 → 対象画像の座標 (移動・拡大・回転・反転を考慮) */
+function paintPoint(e, t) {
+  const r = canvas.getBoundingClientRect();
+  const W = state.canvasW, H = state.canvasH;
+  const px = (e.clientX - r.left) * (W / r.width), py = (e.clientY - r.top) * (H / r.height);
+  const L = t.L;
+  const rot = t.idx > 0 ? L.rotation : state.rotation;
+  const r90 = rot === 90 || rot === 270;
+  let dw, dh;
+  if (t.idx > 0) {
+    const bs = W / state.naturalW, w = L.naturalW * L.scaleX * bs, h = L.naturalH * L.scaleY * bs;
+    dw = r90 ? h : w; dh = r90 ? w : h;
+  } else {
+    dw = (r90 ? H : W) * ((L && L.scaleX) || 1); dh = (r90 ? W : H) * ((L && L.scaleY) || 1);
+  }
+  const x = px - W / 2 - ((L && L.offsetX) || 0), y = py - H / 2 - ((L && L.offsetY) || 0);
+  const a = -rot * Math.PI / 180;
+  let rx = x * Math.cos(a) - y * Math.sin(a), ry = x * Math.sin(a) + y * Math.cos(a);
+  if (t.idx > 0 ? L.flipH : state.flipH) rx = -rx;
+  if (t.idx > 0 ? L.flipV : state.flipV) ry = -ry;
+  const c = t.frames[t.cur].canvas;
+  return { x: (rx + dw / 2) / dw * c.width, y: (ry + dh / 2) / dh * c.height, perPx: c.width / dw * (W / r.width) };
+}
+/* 複製レイヤーと絵を共有していたら、塗る前に自分用のコピーにする */
+function paintDetach(t) {
+  const others = new Set();
+  state.layers.forEach((L, i) => { if (i !== t.idx) L.frames.forEach(f => others.add(f.canvas)); });
+  if (!t.frames.some(f => others.has(f.canvas))) return;
+  const copies = new Map();
+  t.frames.forEach(f => {
+    if (!copies.has(f.canvas)) {
+      const c = document.createElement('canvas'); c.width = f.canvas.width; c.height = f.canvas.height;
+      c.getContext('2d').drawImage(f.canvas, 0, 0);
+      copies.set(f.canvas, c);
+    }
+    f.canvas = copies.get(f.canvas);
+  });
+}
+function paintCanvases(t, all) {
+  return [...new Set((all ? t.frames : [t.frames[t.cur]]).map(f => f.canvas))];
+}
+function paintRefresh(t) {
+  if ((!t || t.idx === 0) && state.layers[0]) state.layers[0].frames = state.frames.map(f => ({ canvas: f.canvas, delay: f.delay }));
+  state._simpCache = null;
+  if (state._effectCache) state._effectCache = {};
+  state.layers.forEach(L => { L._simpCache = null; });
+  draw();
+  updateFileSize();
+}
+function paintPush(items) {
+  if (!items.length) return;
+  paintHist.undo.push(items);
+  paintHist.redo.length = 0;
+  const bytes = e => e.reduce((s, it) => s + it.data.data.length, 0);
+  let total = paintHist.undo.reduce((s, e) => s + bytes(e), 0);
+  while (total > PAINT_HIST_MAX && paintHist.undo.length > 1) total -= bytes(paintHist.undo.shift());
+  paintButtons();
+}
+function paintStep(from, to) {
+  const live = new Set();
+  state.frames.forEach(f => live.add(f.canvas));
+  state.layers.forEach(L => L.frames.forEach(f => live.add(f.canvas)));
+  let entry;
+  while ((entry = from.pop())) {
+    if (!entry.every(it => live.has(it.canvas))) continue;   // 別の画像に替わった分は飛ばす
+    entry.forEach(it => {
+      const x = it.canvas.getContext('2d');
+      const now = x.getImageData(it.x, it.y, it.data.width, it.data.height);
+      x.putImageData(it.data, it.x, it.y);
+      it.data = now;
+    });
+    to.push(entry);
+    paintRefresh();
+    break;
+  }
+  paintButtons();
+}
+function paintUndo() { paintStep(paintHist.undo, paintHist.redo); }
+function paintRedo() { paintStep(paintHist.redo, paintHist.undo); }
+function paintButtons() {
+  const u = document.getElementById('paintUndo'), r = document.getElementById('paintRedo');
+  if (u) u.disabled = !paintHist.undo.length;
+  if (r) r.disabled = !paintHist.redo.length;
+}
+/* fn で各コマを描き換え、変わった部分だけ「戻る」用に覚える */
+function paintApply(t, fn) {
+  paintDetach(t);
+  const items = [];
+  paintCanvases(t, true).forEach(c => {
+    const x = c.getContext('2d', { willReadFrequently: true });
+    const before = x.getImageData(0, 0, c.width, c.height);
+    fn(c);
+    const after = x.getImageData(0, 0, c.width, c.height);
+    const a = new Uint32Array(before.data.buffer), b = new Uint32Array(after.data.buffer);
+    let x0 = c.width, y0 = c.height, x1 = -1, y1 = -1;
+    for (let i = 0; i < a.length; i++) {
+      if (a[i] === b[i]) continue;
+      const px = i % c.width, py = (i / c.width) | 0;
+      if (px < x0) x0 = px; if (px > x1) x1 = px;
+      if (py < y0) y0 = py; if (py > y1) y1 = py;
+    }
+    if (x1 < 0) return;
+    const part = document.createElement('canvas'); part.width = x1 - x0 + 1; part.height = y1 - y0 + 1;
+    const p = part.getContext('2d'); p.putImageData(before, -x0, -y0);
+    items.push({ canvas: c, x: x0, y: y0, data: p.getImageData(0, 0, part.width, part.height) });
+  });
+  paintPush(items);
+  paintRefresh(t);
+}
+
+(function setupPaint() {
+  const card = document.getElementById('paintCard');
+  if (!card) return;
+  const $ = id => document.getElementById(id);
+  const color = $('paintColor'), size = $('paintSize'), alpha = $('paintAlpha'), allBox = $('paintAll');
+  let tool = 'pen', stroke = null, picking = false;
+
+  function setTool(name) {
+    tool = name;
+    $('paintPen').classList.toggle('active', name === 'pen');
+    $('paintEraser').classList.toggle('active', name === 'eraser');
+  }
+  function syncFrames() {
+    const t = paintTarget();
+    const many = !!t && t.frames.length > 1;
+    $('paintFrameRow').hidden = !many;
+    if (many) $('paintFrameNo').textContent = `${t.cur + 1} / ${t.frames.length}`;
+  }
+  function stepFrame(d) {
+    const t = paintTarget();
+    if (!t) return;
+    const n = (t.cur + d + t.frames.length) % t.frames.length;
+    if (t.idx > 0) t.L.currentFrame = n; else state.currentFrame = n;
+    draw(); syncFrames();
+  }
+  function open(name) {
+    if (state.thumbMode) return;
+    if (!state.loaded) { showToast('先に画像を入れてね'); return; }
+    closeOtherToolCards('paintCard');
+    card.hidden = false;
+    document.body.classList.add('paint-active');
+    stopAnimation();   // 描いている間はGIFを止める
+    setTool(name || tool);
+    syncFrames(); paintButtons();
+  }
+  function close() {
+    if (card.hidden) return;
+    card.hidden = true;
+    document.body.classList.remove('paint-active');
+    picking = false; $('paintPick').classList.remove('active');
+    if (state.loaded && (state.frames.length > 1 || state.layers.some(L => L.frames.length > 1))) startAnimation();
+  }
+  window.__paintClose = close;
+
+  $('lpPaintBtn').addEventListener('click', () => card.hidden ? open() : close());
+  $('paintQuick').addEventListener('click', () => card.hidden ? open() : close());
+  $('paintClose').addEventListener('click', close);
+  $('paintPen').addEventListener('click', () => setTool('pen'));
+  $('paintEraser').addEventListener('click', () => setTool('eraser'));
+  $('paintPick').addEventListener('click', () => { picking = !picking; $('paintPick').classList.toggle('active', picking); });
+  $('paintPrev').addEventListener('click', () => stepFrame(-1));
+  $('paintNext').addEventListener('click', () => stepFrame(1));
+  $('paintUndo').addEventListener('click', paintUndo);
+  $('paintRedo').addEventListener('click', paintRedo);
+
+  /* 描いている最中は、今のコマだけに見せる */
+  function preview() {
+    const s = stroke, x = s.canvas.getContext('2d');
+    const [x0, y0, x1, y1] = s.box, w = x1 - x0, h = y1 - y0;
+    if (w <= 0 || h <= 0) return;
+    x.save();
+    x.clearRect(x0, y0, w, h);
+    x.drawImage(s.before, x0, y0, w, h, x0, y0, w, h);
+    x.globalAlpha = s.alpha;
+    x.globalCompositeOperation = s.erase ? 'destination-out' : 'source-over';
+    x.drawImage(s.mask, x0, y0, w, h, x0, y0, w, h);
+    x.restore();
+    draw();
+  }
+  function addPoint(p) {
+    const s = stroke, m = s.mask.getContext('2d'), r = s.width / 2 + 2;
+    const from = s.last || p;
+    m.strokeStyle = m.fillStyle = s.color; m.lineWidth = s.width; m.lineCap = m.lineJoin = 'round';
+    m.beginPath();
+    if (s.last) { m.moveTo(from.x, from.y); m.lineTo(p.x, p.y); m.stroke(); }
+    else { m.arc(p.x, p.y, s.width / 2, 0, Math.PI * 2); m.fill(); }
+    const b = s.box, W = s.mask.width, H = s.mask.height;
+    b[0] = Math.max(0, Math.min(b[0], Math.floor(Math.min(p.x, from.x) - r)));
+    b[1] = Math.max(0, Math.min(b[1], Math.floor(Math.min(p.y, from.y) - r)));
+    b[2] = Math.min(W, Math.max(b[2], Math.ceil(Math.max(p.x, from.x) + r)));
+    b[3] = Math.min(H, Math.max(b[3], Math.ceil(Math.max(p.y, from.y) + r)));
+    s.last = p;
+    preview();
+  }
+  function pick(p, t) {
+    const c = t.frames[t.cur].canvas;
+    if (p.x < 0 || p.y < 0 || p.x >= c.width || p.y >= c.height) return;
+    const d = c.getContext('2d').getImageData(p.x | 0, p.y | 0, 1, 1).data;
+    color.value = '#' + [d[0], d[1], d[2]].map(v => v.toString(16).padStart(2, '0')).join('');
+  }
+  wrap.addEventListener('pointerdown', e => {
+    if (card.hidden || e.target !== canvas || e.button !== 0) return;
+    e.preventDefault(); e.stopPropagation();
+    if (state.layers.length >= 2 && state.selectedLayers.size !== 1) { showToast('描くレイヤーを1つ選んでね'); return; }
+    if (state.deformActive || (state.shrink > 0 && state.shrinkSubMode === 'bg')) { showToast('背景拡張・変形を決定してから描いてね'); return; }
+    const t = paintTarget();
+    if (!t) return;
+    stopAnimation();
+    paintDetach(t);
+    let p = paintPoint(e, t);
+    if (e.altKey || picking) { pick(p, t); picking = false; $('paintPick').classList.remove('active'); return; }
+    const c = t.frames[t.cur].canvas;
+    const copy = () => { const n = document.createElement('canvas'); n.width = c.width; n.height = c.height; return n; };
+    const before = copy(); before.getContext('2d').drawImage(c, 0, 0);
+    stroke = { t, canvas: c, before, mask: copy(), box: [c.width, c.height, 0, 0], last: null,
+      width: Math.max(1, +size.value * p.perPx), alpha: +alpha.value / 100, erase: tool === 'eraser', color: color.value, id: e.pointerId };
+    try { canvas.setPointerCapture(e.pointerId); } catch (_) {}
+    addPoint(p);
+  }, true);
+  window.addEventListener('pointermove', e => {
+    if (stroke && e.pointerId === stroke.id) { e.preventDefault(); addPoint(paintPoint(e, stroke.t)); }
+  });
+  const finish = e => {
+    if (!stroke || e.pointerId !== stroke.id) return;
+    const s = stroke; stroke = null;
+    const [x0, y0, x1, y1] = s.box, w = x1 - x0, h = y1 - y0;
+    if (w <= 0 || h <= 0) return;
+    const items = [{ canvas: s.canvas, x: x0, y: y0, data: s.before.getContext('2d').getImageData(x0, y0, w, h) }];
+    if (allBox.checked) paintCanvases(s.t, true).forEach(c => {
+      if (c === s.canvas) return;
+      const x = c.getContext('2d');
+      items.push({ canvas: c, x: x0, y: y0, data: x.getImageData(x0, y0, w, h) });
+      x.save();
+      x.globalAlpha = s.alpha;
+      x.globalCompositeOperation = s.erase ? 'destination-out' : 'source-over';
+      x.drawImage(s.mask, x0, y0, w, h, x0, y0, w, h);
+      x.restore();
+    });
+    paintPush(items);
+    paintRefresh(s.t);
+  };
+  window.addEventListener('pointerup', finish);
+  window.addEventListener('pointercancel', finish);
+
+  document.addEventListener('keydown', e => {
+    const tag = (e.target && e.target.tagName) || '';
+    if (/TEXTAREA|SELECT/.test(tag) || (tag === 'INPUT' && !/range|checkbox|color|file/.test(e.target.type))) return;
+    if (!state.loaded || state.thumbMode || !canvas.offsetParent) return;
+    const k = e.key.toLowerCase();
+    if (e.ctrlKey || e.metaKey) {
+      if (k === 'z' && !e.shiftKey && paintHist.undo.length) { e.preventDefault(); paintUndo(); }
+      else if ((k === 'y' || (k === 'z' && e.shiftKey)) && paintHist.redo.length) { e.preventDefault(); paintRedo(); }
+      return;
+    }
+    if (e.altKey) return;
+    if (k === 'b') open('pen');
+    else if (k === 'e') open('eraser');
+    else if (!card.hidden && (k === '[' || k === ']')) size.value = Math.max(1, Math.min(120, +size.value + (k === ']' ? 3 : -3)));
+    else if (!card.hidden && k === 'escape') close();
+  });
+})();
+
 /* ===== Init ===== */
 renderSidebar();
 window.addEventListener('resize', recomputeLayout);
@@ -18624,9 +18904,13 @@ function buildPipEditor(pip, onClose) {
     const pdoc = (window.document) ? window.document : d;
     const out=pdoc.createElement('canvas');
     out.width=Math.max(1,Math.round(fr.w)); out.height=Math.max(1,Math.round(fr.h));
-    const octx=out.getContext('2d');
-    octx.filter=filterStr();
     const g=peDrawGeom(fr);
+    const k=peScale(fr, src, g);   // 画面の大きさではなく、元の画像の解像度で出す
+    out.width=Math.max(1,Math.round(fr.w*k)); out.height=Math.max(1,Math.round(fr.h*k));
+    const octx=out.getContext('2d');
+    octx.imageSmoothingQuality='high';
+    octx.scale(out.width/fr.w, out.height/fr.h);
+    octx.filter=filterStr();
     octx.save(); octx.translate(-fr.x,-fr.y);   // 出力原点=枠(プレビューと同じ見た目で切り出す)
     octx.translate(g.cx, g.cy);
     octx.rotate(st.rot*Math.PI/180);
@@ -18634,7 +18918,7 @@ function buildPipEditor(pip, onClose) {
     octx.drawImage(src,-g.dw/2,-g.dh/2,g.dw,g.dh);
     octx.restore();
     octx.filter='none';
-    drawFrameBorder(octx, 0, 0, out.width, out.height);   // 枠を焼き込む
+    drawFrameBorder(octx, 0, 0, fr.w, fr.h);   // 枠を焼き込む
     return qShrink(out);
   }
   // 全体(クロップ前)を編集適用して canvas 化 → 本体サイトに渡して共有
@@ -18660,6 +18944,7 @@ function buildPipEditor(pip, onClose) {
   function pushEditsToMain(){
     if(!st.img) return;
     if(window.__pipImgSync) return;            // ループ防止
+    if(st.isGif || state.frames.length>1) return;   // GIFは本体を1コマにしてしまうので送らない
     try{
       const c=makeFullProcessed(); if(!c) return;
       if(typeof window.__mainSetImageCanvas==='function'){
@@ -18704,6 +18989,7 @@ function buildPipEditor(pip, onClose) {
   function loadIntoPip(file, fromMain){
     invalidateFx(); stopGifLoop();
     st.isGif = (file && (file.type==='image/gif' || /\.gif$/i.test(file.name||'')));
+    st.file = file;
     // 効果をリセット
     st.simplify=false; st.blur=false; st.spot=false;
     st.quality=0; st.simpLevels=16; st.simpSmooth=2; st.simpEdge=0.3; st.bgMargin=0; st.bgTransp=false; st.bgColor=null; st.bgPosX=0; st.bgPosY=0; st.bgEyedrop=false;
@@ -18801,12 +19087,44 @@ function buildPipEditor(pip, onClose) {
     }
     return tiles;
   }
+  function peScale(fr, src, g){
+    const sw=st.splitW||1, sh=st.splitH||1;
+    const long=st.pattern ? Math.max(fr.w*sw, fr.h*sh) : Math.max(fr.w/sw, fr.h/sh);
+    let k=Math.max(1, (src.naturalWidth||src.width)/g.dw);
+    k=Math.min(k, 4096/Math.max(fr.w, fr.h));
+    if(state.ratio && state.goghFit!=='off') k=Math.min(k, goghCap(!!st.isGif)/long);
+    return k;
+  }
+  // GIFは全部のコマに同じ加工をして保存する
+  async function peSaveGif(dec, base){
+    const keep=st.img, split=!st.pattern && (st.splitW>1||st.splitH>1), shots=[];
+    try{
+      for(const fr of dec.frames){
+        st.img=fr.canvas; invalidateFx();
+        const outs=split ? makeSplitTiles() : [ (st.pattern && (st.splitW>1||st.splitH>1)) ? makePatternCanvas() : makeCropCanvas() ];
+        shots.push({ outs, delay:fr.delay });
+      }
+    } finally { st.img=keep; invalidateFx(); }
+    const files=[];
+    for(let i=0;i<shots[0].outs.length;i++){
+      const W=shots[0].outs[i].width, H=shots[0].outs[i].height;
+      const frames=shots.map(s=>({ rgba:s.outs[i].getContext('2d').getImageData(0,0,W,H).data, delay:s.delay }));
+      const buf=await encodeAnimatedGIF(W,H,frames,null,{ merge:!split });
+      files.push({ name:base+(split?'_'+(i+1):'')+'.gif', data:new Uint8Array(buf) });
+    }
+    if(split) dlBlob(new Blob([makeZip(files)],{type:'application/zip'}), base+'_分割.zip');
+    else { const blob=new Blob([files[0].data],{type:'image/gif'}); dlBlob(blob, files[0].name); setMiniFromBlob(blob, files[0].name); }
+  }
   async function doSave(isAuto, fmt){
     if(!st.img){ if(!isAuto) setBubble('先に画像をいれてね'); return; }
     fmt=fmt||'png';
     const base=(state._origFileName||'dropkun').replace(/\.[^.]+$/,'');
     const ext=fmt==='gif'?'gif':'png';
     try{
+      if(st.isGif && st.file && !isAuto){
+        const dec=decodeGifToFrames(await st.file.arrayBuffer());
+        if(dec.frames.length>1){ setBubble('GIFを作っています…'); await peSaveGif(dec, base); setBubble('ダウンロードしました'); return; }
+      }
       // 分割: 複数タイル → zip
       if(!st.pattern && (st.splitW>1||st.splitH>1)){
         const tiles=makeSplitTiles(); if(!tiles||!tiles.length){ if(!isAuto)setBubble('保存に失敗'); return; }

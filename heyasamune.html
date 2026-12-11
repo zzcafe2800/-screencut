@@ -257,6 +257,119 @@
   body.easy .tabs{display:none}
   body.easy .pane{display:none}
   body.easy .pane[data-p="easy"]{display:block}
+
+  /* ======= 便利くんと同じデザイン (上の指定を上書き。ゲーム内プレビューは変えない) ======= */
+  :root{
+    --paper:#f5f8fa; --paper-2:#ebf2f6; --ink:#2c3e50; --ink-soft:#6e8290;
+    --line:#cfdce4; --line-soft:#e2eaee; --blue:#5b9cb8; --blue-d:#42768e; --accent-soft:#c4dde8;
+    --pink:#5b9cb8; --mustard:#5b9cb8; --matcha:#5b9cb8; --fuji:#5b9cb8; --desk:#f5f8fa;
+    --noise:none; --tape:none; --tape-b:none; --hard:none;
+    --serif:'Georgia','Hiragino Mincho ProN','Yu Mincho','MS PMincho',serif;
+    --sans:-apple-system,BlinkMacSystemFont,'Hiragino Sans','Hiragino Kaku Gothic ProN','Yu Gothic','Meiryo',sans-serif;
+  }
+  body{font-family:var(--sans);font-size:13px;background:var(--paper)}
+
+  /* 右側: 方眼の作業台 */
+  .stage{background-color:var(--paper);
+    background-image:linear-gradient(rgba(100,140,190,.17) 1px,transparent 1px),linear-gradient(90deg,rgba(100,140,190,.17) 1px,transparent 1px);
+    background-size:27px 27px}
+  .stage::before{display:none}
+  canvas#c{border-radius:2px;box-shadow:0 0 0 1px var(--line),0 12px 30px rgba(44,62,80,.14)}
+  .hint{font-family:var(--serif);color:var(--ink-soft)}
+
+  /* 左側: 便利くんのサイドバー */
+  .panel{background:var(--paper-2);background-image:none;border-right:1px solid var(--line);box-shadow:none}
+  .panel::after{display:none}
+  .brand{text-align:left;padding:28px 22px 14px}
+  .brand::before{display:none}
+  .bLogo{font-family:var(--serif);font-style:italic;font-weight:400;font-size:28px;letter-spacing:0;padding-top:0}
+  .bLogo .dot{color:var(--blue)}
+  .bSub{display:none}
+
+  .tabs{gap:0;padding:0 10px;border-bottom:1px solid var(--line)}
+  .tab{border:0;border-bottom:2px solid transparent;border-radius:0;background:none;transform:none;
+    font-weight:400;letter-spacing:.06em;padding:11px 2px}
+  .tab.on{transform:none;background:none;box-shadow:none;border-bottom-color:var(--blue);color:var(--ink);font-weight:700}
+  .tab b{background:var(--accent-soft);color:var(--blue-d)}
+  .tab.on b{background:var(--blue);color:#fff;transform:none}
+  .body::-webkit-scrollbar-thumb{border-color:var(--paper-2)}
+
+  .row>label{font-weight:400;letter-spacing:.08em}
+  input[type=text]{border:1px solid var(--line);border-radius:10px;background:#fff;box-shadow:none;font-weight:400}
+  input[type=text]:focus{border-color:var(--blue);outline:none}
+
+  .btn{border:1px solid var(--ink);background:none;border-radius:0;box-shadow:none;
+    font-weight:400;font-size:12px;letter-spacing:.14em;transition:all .2s ease}
+  .btn:hover:not(:disabled){background:var(--blue);border-color:var(--blue);color:#fff}
+  .btn:active{transform:none;box-shadow:none}
+  .btn.primary{background:var(--blue);border-color:var(--blue);color:#fff}
+  .btn.primary:hover:not(:disabled){background:var(--blue-d)}
+  .btn.ghost{background:#fff}
+
+  /* 折りたたみ: アイテム分類の一覧と同じ線区切り */
+  .fold{border:0;border-top:1px solid var(--line);border-radius:0;margin:0;background:none;box-shadow:none}
+  .fold:last-of-type{border-bottom:1px solid var(--line)}
+  .foldhead{font-weight:400;font-size:12px;letter-spacing:.1em;padding:17px 6px}
+  .foldhead:hover{color:var(--blue)}
+  .foldhead::before{display:none}
+  .fold.open .foldhead{border-bottom:0;color:var(--blue-d);font-weight:700}
+  .foldbody{padding:0 6px 14px}
+
+  .gcat{font-family:var(--serif);font-style:italic;font-weight:400;font-size:13px;letter-spacing:.08em;
+    background:none;border:0;border-radius:0;transform:none;padding:0;color:var(--blue-d)}
+
+  .swatch,.swatch:nth-child(even),.swatch:nth-child(odd),.swatch:hover{transform:none}
+  .swatch{border:1px solid var(--line);border-radius:10px;background:#fff;box-shadow:none}
+  .swatch:hover{border-color:var(--blue)}
+  .swatch.on{border-color:var(--blue);box-shadow:0 0 0 2px var(--accent-soft)}
+  .swatch.on::before{display:none}
+  .swatch span{font-weight:400}
+
+  .chip{border:1px solid var(--line);background:#fff;font-weight:400;box-shadow:none}
+  .chip:hover{border-color:var(--blue)}
+  .chip:active{transform:none;box-shadow:none}
+  .chip.on{background:var(--blue);border-color:var(--blue);color:#fff}
+
+  .ci input[type=color]{border:1px solid var(--line);background:#fff;box-shadow:none}
+  .ci small{font-weight:400}
+  .pal button{border:1px solid var(--line);box-shadow:none;border-radius:50%}
+  .pal button:active{transform:none}
+
+  .seg{border:1px solid var(--line);border-radius:10px;background:#fff;box-shadow:none}
+  .seg button{font-weight:400;border-right:1px solid var(--line-soft)}
+  .seg.wrap button{border-top:1px solid var(--line-soft)}
+  .seg button.on{background:var(--blue);color:#fff;font-weight:700}
+
+  .btab{border:1px solid var(--line);background:#fff;font-weight:400;box-shadow:none}
+  .btab.on{background:var(--blue);border-color:var(--blue)}
+  .charcard{border:1px solid var(--line);background:#fff;box-shadow:none}
+  .charcard .nm{font-weight:400}
+  hr{border-top:1px solid var(--line)}
+
+  .pvbtn{border:1px solid var(--ink);background:#fff;color:var(--ink);border-radius:0;font-weight:400;letter-spacing:.14em;backdrop-filter:none}
+  .pvbtn:hover{background:var(--blue);border-color:var(--blue);color:#fff}
+
+  .miniPv,.miniPv:hover{transform:none}
+  .miniPv{background:#fff;border:1px solid var(--line);border-radius:10px;box-shadow:0 10px 26px rgba(44,62,80,.18)}
+  .miniPv:hover{border-color:var(--blue)}
+  .miniPv::before{display:none}
+  .miniPv .cap{font-family:var(--serif)}
+
+  .modeOv{background-color:var(--paper);
+    background-image:linear-gradient(rgba(100,140,190,.17) 1px,transparent 1px),linear-gradient(90deg,rgba(100,140,190,.17) 1px,transparent 1px);
+    background-size:27px 27px}
+  .modeCard{background:#fff;background-image:none;border:1px solid var(--line);border-radius:16px;box-shadow:0 16px 44px rgba(44,62,80,.16)}
+  .modeCard::before{display:none}
+  .mTitle{font-family:var(--serif);font-style:italic;font-weight:400;font-size:28px;letter-spacing:0}
+  .mTitle .dot{color:var(--blue)}
+  .mTitle::after{display:none}
+  .mBtn{border:1px solid var(--blue);border-radius:10px;box-shadow:none;transition:all .2s ease}
+  .mBtn:hover{background:var(--blue-d)}
+  .mBtn:active{transform:none;box-shadow:none}
+  .mBtn b{font-weight:700}
+  .mBtn.ghost{background:#fff;border-color:var(--ink)}
+  .mBtn.ghost:hover{background:var(--paper-2)}
+  .mBtn.ghost b{color:var(--ink)}
 </style>
 </head>
 <body>
@@ -275,7 +388,7 @@
 
 <div class="panel">
   <div class="brand">
-    <div class="bLogo">部屋サムネくん</div>
+    <div class="bLogo">部屋サムネ<span class="dot">くん</span></div>
     <div class="bSub">room thumbnail atelier</div>
   </div>
   <div class="tabs" id="tabs">
@@ -417,7 +530,7 @@
 
 <div class="modeOv" id="modeOv">
   <div class="modeCard">
-    <div class="mTitle">部屋サムネくん</div>
+    <div class="mTitle">部屋サムネ<span class="dot">くん</span></div>
     <button class="mBtn" id="mEasy"><b>おまかせ</b><span>写真をえらんで、雰囲気をタップするだけ</span></button>
     <button class="mBtn ghost" id="mCustom"><b>カスタム</b><span>枠・文字・模様まで じぶんで細かく</span></button>
   </div>

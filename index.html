@@ -2425,6 +2425,16 @@ body.paint-active #canvas{ cursor:crosshair; touch-action:none; }
 @media (max-width: 760px) { .ks-body { flex-direction: column; } .ks-side { width: auto; max-height: 42vh; } }
 .brand-row .brand { white-space: nowrap; }
 .brand-row .icon-btn { width: 23px; min-width: 0; flex: 0 0 23px; padding: 0; }
+.pt-sel{ position:fixed; pointer-events:none; z-index:60; overflow:visible; }
+.pt-sel polygon{ fill:none; stroke-width:1.5; }
+.pt-sel .a{ stroke:#000; }
+.pt-sel .b{ stroke:#fff; stroke-dasharray:6 6; }
+#fxView{ display:block; max-width:100%; max-height:150px; margin:0 auto; cursor:crosshair; border-radius:8px; background:repeating-conic-gradient(#dfe6ea 0 25%, #fff 0 50%) 0 0/16px 16px; }
+#fxCard .pt-line{ margin-top:5px; font-size:12px; white-space:nowrap; }
+#fxCard .pt-line input[type=range]{ min-width:0; }
+#fxCard input[type=color]{ width:26px; height:22px; padding:0; border:0; background:none; flex:none; }
+#fxCard select{ flex:1; min-width:0; }
+#fxCard .pt-line input[type=checkbox]{ flex:none; }
 .btn.gogh-fit { display: flex; flex-direction: column; align-items: center; line-height: 1.35; padding: 5px 14px; text-transform: none; letter-spacing: 0; border-radius: 12px; }
 .gogh-fit b { font-size: 12px; }
 .gogh-fit b::before { content: 'gogh '; font-weight: 400; opacity: .7; }
@@ -4840,9 +4850,29 @@ body.ratio-guide-on.sidebar-hidden #ratioGuide { display: none; }
     </div>
 
     <!-- バケツ(色を染める) カード -->
+    <div class="bucket-card" id="fxCard" hidden>
+      <div class="bk-head"><span class="bk-title">効果</span><button type="button" class="bk-close" id="fxClose" aria-label="閉じる">×</button></div>
+      <canvas id="fxView" title="クリックすると、その色を消します"></canvas>
+      <div id="fxLayer" hidden>
+        <label class="pt-line">不透明度<input type="range" id="fxOpacity" min="0" max="100" value="100"></label>
+        <label class="pt-line">重ね方<select id="fxBlend"><option value="source-over">ふつう</option><option value="multiply">乗算 (暗く)</option><option value="screen">スクリーン (明るく)</option><option value="overlay">オーバーレイ</option><option value="lighter">加算 (光る)</option><option value="darken">比較 (暗)</option><option value="lighten">比較 (明)</option></select></label>
+      </div>
+      <label class="pt-line" title="外側とつながった同じ色を透明にします">背景を消す<input type="range" id="fxBg" min="0" max="100" value="0"></label>
+      <label class="pt-line" title="内側の同じ色も消す"><input type="checkbox" id="fxBgAll">中の同じ色も消す</label>
+      <label class="pt-line">色あい<input type="range" id="fxHue" min="-180" max="180" value="0"></label>
+      <label class="pt-line">あざやかさ<input type="range" id="fxSat" min="0" max="200" value="100"></label>
+      <label class="pt-line">くっきり<input type="range" id="fxCon" min="50" max="170" value="100"></label>
+      <label class="pt-line">明るさ<input type="range" id="fxBri" min="40" max="170" value="100"></label>
+      <label class="pt-line">ぼかし<input type="range" id="fxBlur" min="0" max="20" value="0"></label>
+      <label class="pt-line">縁取り<input type="range" id="fxLine" min="0" max="25" value="0"><input type="color" id="fxLineColor" value="#ffffff"></label>
+      <label class="pt-line">影<input type="range" id="fxShadow" min="0" max="25" value="0"></label>
+      <div class="pt-row"><button type="button" id="fxReset">リセット</button><button type="button" id="fxApply" class="active" disabled title="Ctrl+Z で戻せます">決定</button></div>
+    </div>
     <div class="bucket-card" id="paintCard" hidden>
       <div class="bk-head"><span class="bk-title">ペン・消しゴム</span><button type="button" class="bk-close" id="paintClose" aria-label="閉じる">×</button></div>
       <div class="pt-row"><button type="button" id="paintPen" class="active" title="B">ペン</button><button type="button" id="paintEraser" title="E">消しゴム</button></div>
+      <div class="pt-row"><button type="button" id="paintRect" title="四角で範囲を選ぶ (M)">▭ 範囲</button><button type="button" id="paintLasso" title="なぞって範囲を選ぶ (L)">✎ 投げ縄</button></div>
+      <div id="paintSelRow" hidden><div class="pt-row"><button type="button" id="paintSelErase" title="中を透明にする (Delete)">中を消す</button><button type="button" id="paintSelKeep" title="外を透明にする">外を消す</button></div><div class="pt-row"><button type="button" id="paintSelCopy" title="新しいレイヤーにする">レイヤーに</button><button type="button" id="paintSelFill" title="今の色で塗る">塗る</button><button type="button" id="paintSelNone" title="選択をやめる">解除</button></div></div>
       <div class="pt-row"><input type="color" id="paintColor" value="#e0588f" title="色"><button type="button" id="paintPick" title="画像の色を取る (Alt+クリックでも)">スポイト</button></div>
       <label class="pt-line">太さ<input type="range" id="paintSize" min="1" max="120" value="12"></label>
       <label class="pt-line">濃さ<input type="range" id="paintAlpha" min="5" max="100" value="100"></label>
@@ -5243,6 +5273,7 @@ body.ratio-guide-on.sidebar-hidden #ratioGuide { display: none; }
     </button>
     </span>
     <button class="tool-btn" id="paintQuick" type="button" title="ペン・消しゴム (B / E)"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20l4-1L19 8a2.1 2.1 0 00-3-3L5 16z"/><path d="M14 7l3 3"/></svg></button>
+    <button class="tool-btn" id="fxQuick" type="button" title="効果: 背景を消す・色・ぼかし・縁取り・影 (F)"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20L15 9"/><path d="M17 3v4M15 5h4M20 11v3M18.5 12.5h3M10 3v3M8.5 4.5h3"/></svg></button>
     <button class="brightness-btn trim-btn" id="trimToggle" title="長さ調節" hidden>
       <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round">
         <!-- timeline with two markers icon -->
@@ -10094,7 +10125,7 @@ function snapshotState() {
     frames: L.frames,
     offsetX: L.offsetX, offsetY: L.offsetY, scaleX: L.scaleX, scaleY: L.scaleY,
     rotation: L.rotation, flipH: L.flipH, flipV: L.flipV,
-    visible: L.visible, opacity: L.opacity, brightness: L.brightness, kind: L.kind, name: L.name,
+    visible: L.visible, opacity: L.opacity, blend: L.blend, brightness: L.brightness, kind: L.kind, name: L.name,
     border: L.border ? Object.assign({}, L.border) : null,
     shadow: L.shadow ? Object.assign({}, L.shadow) : null,
     blur: L.blur ? Object.assign({}, L.blur) : null,
@@ -10367,6 +10398,7 @@ function isSingleSelectMode(){
 /* ツールカード(…メニューの機能)を全部閉じ、使用中状態も解除する。exceptId は開いたままにするカード */
 function closeOtherToolCards(exceptId){
   if(exceptId!=='paintCard' && window.__paintClose) window.__paintClose();
+  if(exceptId!=='fxCard' && window.__fxClose) window.__fxClose();
   ['bucketCard','slideshowCard','cropCard','textCard','animCard','memoryCard'].forEach(id=>{
     if(id===exceptId) return;
     const c=document.getElementById(id); if(c) c.hidden=true;
@@ -13527,6 +13559,8 @@ function draw() {
       const cy = state.canvasH / 2 + L.offsetY;
       // レイヤーの transform を適用して描画
       ctx.save();
+      ctx.globalAlpha = L.opacity != null ? L.opacity : 1;
+      ctx.globalCompositeOperation = L.blend || 'source-over';
       if (L.brightness > 0) {
         ctx.filter = `brightness(${getBrightnessFactor(L.brightness)})`;
       }
@@ -17595,7 +17629,7 @@ function compositeAllLayers() {
   // 書き出しは画面の表示サイズではなく、元の画像の解像度で合成する (座標は表示と同じ)
   const rot90 = base.rotation === 90 || base.rotation === 270;
   const maxLong = frameCount > 1 ? 1280 : 4096;
-  const k = Math.max(1, Math.min((rot90 ? naturalH : naturalW) / W, maxLong / Math.max(W, H)));
+  const k = Math.min((rot90 ? naturalH : naturalW) / W, maxLong / Math.max(W, H));   // 小さい元画像を画面の大きさに引き伸ばさない
   const out = [];
   for (let fi = 0; fi < frameCount; fi++) {
     const c = document.createElement('canvas');
@@ -17638,6 +17672,8 @@ function compositeAllLayers() {
         const cx = W / 2 + L.offsetX;
         const cy = H / 2 + L.offsetY;
         cctx.save();
+        cctx.globalAlpha = L.opacity != null ? L.opacity : 1;
+        cctx.globalCompositeOperation = L.blend || 'source-over';
         if (L.brightness > 0) cctx.filter = `brightness(${getBrightnessFactor(L.brightness)})`;
         cctx.translate(cx, cy);
         cctx.rotate(L.rotation * Math.PI / 180);
@@ -17718,10 +17754,10 @@ function paintRefresh(t) {
   updateFileSize();
 }
 function paintPush(items) {
-  if (!items.length) return;
+  if (Array.isArray(items) && !items.length) return;
   paintHist.undo.push(items);
   paintHist.redo.length = 0;
-  const bytes = e => e.reduce((s, it) => s + it.data.data.length, 0);
+  const bytes = e => Array.isArray(e) ? e.reduce((s, it) => s + it.data.data.length, 0) : e.bytes;
   let total = paintHist.undo.reduce((s, e) => s + bytes(e), 0);
   while (total > PAINT_HIST_MAX && paintHist.undo.length > 1) total -= bytes(paintHist.undo.shift());
   paintButtons();
@@ -17732,6 +17768,10 @@ function paintStep(from, to) {
   state.layers.forEach(L => L.frames.forEach(f => live.add(f.canvas)));
   let entry;
   while ((entry = from.pop())) {
+    if (!Array.isArray(entry)) {
+      if (!entry.live()) continue;
+      entry.swap(); to.push(entry); break;
+    }
     if (!entry.every(it => live.has(it.canvas))) continue;   // 別の画像に替わった分は飛ばす
     entry.forEach(it => {
       const x = it.canvas.getContext('2d');
@@ -17753,10 +17793,10 @@ function paintButtons() {
   if (r) r.disabled = !paintHist.redo.length;
 }
 /* fn で各コマを描き換え、変わった部分だけ「戻る」用に覚える */
-function paintApply(t, fn) {
+function paintApply(t, fn, all) {
   paintDetach(t);
   const items = [];
-  paintCanvases(t, true).forEach(c => {
+  paintCanvases(t, all !== false).forEach(c => {
     const x = c.getContext('2d', { willReadFrequently: true });
     const before = x.getImageData(0, 0, c.width, c.height);
     fn(c);
@@ -17787,9 +17827,133 @@ function paintApply(t, fn) {
 
   function setTool(name) {
     tool = name;
+    $('paintRect').classList.toggle('active', name === 'rect');
+    $('paintLasso').classList.toggle('active', name === 'lasso');
     $('paintPen').classList.toggle('active', name === 'pen');
     $('paintEraser').classList.toggle('active', name === 'eraser');
   }
+  /* ---- 範囲選択 (四角・投げ縄) ---- */
+  let sel = null, selDrag = null;   // sel: { idx, canvas幅高さ, pts:[対象画像の座標], screen:[画面上の割合] }
+  const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+  svg.setAttribute('class', 'pt-sel');
+  svg.innerHTML = '<polygon class="a"/><polygon class="b"/>';
+  document.body.appendChild(svg);
+  function drawSel() {
+    const s = selDrag || sel;
+    svg.style.display = s && !card.hidden ? 'block' : 'none';
+    if (!s || card.hidden) return;
+    const r = canvas.getBoundingClientRect();
+    svg.style.left = r.left + 'px'; svg.style.top = r.top + 'px';
+    svg.setAttribute('width', r.width); svg.setAttribute('height', r.height);
+    const pts = s.screen.map(p => (p[0] * r.width).toFixed(1) + ',' + (p[1] * r.height).toFixed(1)).join(' ');
+    svg.querySelectorAll('polygon').forEach(p => p.setAttribute('points', pts));
+  }
+  function clearSel() { sel = selDrag = null; $('paintSelRow').hidden = true; drawSel(); }
+  window.addEventListener('resize', drawSel);
+  window.addEventListener('scroll', drawSel, true);
+  function selFor(t) {
+    const c = t && t.frames[t.cur].canvas;
+    return sel && c && sel.idx === t.idx && sel.w === c.width && sel.h === c.height ? sel : null;
+  }
+  function path(x, pts) {
+    x.beginPath();
+    pts.forEach((p, i) => i ? x.lineTo(p.x, p.y) : x.moveTo(p.x, p.y));
+    x.closePath();
+  }
+  function at(clientX, clientY, t) {
+    const r = canvas.getBoundingClientRect();
+    return { p: paintPoint({ clientX, clientY }, t), s: [(clientX - r.left) / r.width, (clientY - r.top) / r.height] };
+  }
+  function selStart(e, t) {
+    const c = t.frames[t.cur].canvas;
+    selDrag = { type: tool, idx: t.idx, t, w: c.width, h: c.height, x: e.clientX, y: e.clientY, id: e.pointerId, pts: [], screen: [] };
+    sel = null; $('paintSelRow').hidden = true;
+    selMove(e);
+  }
+  function selMove(e) {
+    const d = selDrag;
+    if (d.type === 'rect') {
+      const four = [[d.x, d.y], [e.clientX, d.y], [e.clientX, e.clientY], [d.x, e.clientY]].map(q => at(q[0], q[1], d.t));
+      d.pts = four.map(q => q.p); d.screen = four.map(q => q.s);
+    } else {
+      const q = at(e.clientX, e.clientY, d.t);
+      d.pts.push(q.p); d.screen.push(q.s);
+    }
+    drawSel();
+  }
+  function selEnd() {
+    const d = selDrag; selDrag = null;
+    const xs = d.pts.map(p => p.x), ys = d.pts.map(p => p.y);
+    if (d.pts.length > 2 && Math.max(...xs) - Math.min(...xs) > 2 && Math.max(...ys) - Math.min(...ys) > 2) {
+      sel = d; $('paintSelRow').hidden = false;
+    }
+    drawSel();
+  }
+  /* 選んだ範囲に対する操作 */
+  function selEdit(kind) {
+    const t = paintTarget(), s = selFor(t);
+    if (!s) { clearSel(); return; }
+    paintApply(t, c => {
+      const x = c.getContext('2d');
+      x.save();
+      path(x, s.pts);
+      if (kind === 'fill') { x.fillStyle = color.value; x.globalAlpha = +alpha.value / 100; x.fill(); }
+      else { x.globalCompositeOperation = kind === 'erase' ? 'destination-out' : 'destination-in'; x.fillStyle = '#000'; x.fill(); }
+      x.restore();
+    }, allBox.checked);
+    drawSel();
+  }
+  /* 選んだ範囲を、同じ場所の新しいレイヤーにする */
+  function selToLayer() {
+    let t = paintTarget();
+    const s = selFor(t);
+    if (!s) { clearSel(); return; }
+    ensureFirstLayer();
+    t = paintTarget();
+    const c = t.frames[t.cur].canvas;
+    const x0 = Math.max(0, Math.floor(Math.min(...s.pts.map(p => p.x)))), y0 = Math.max(0, Math.floor(Math.min(...s.pts.map(p => p.y))));
+    const x1 = Math.min(c.width, Math.ceil(Math.max(...s.pts.map(p => p.x)))), y1 = Math.min(c.height, Math.ceil(Math.max(...s.pts.map(p => p.y))));
+    const w = x1 - x0, h = y1 - y0;
+    if (w < 2 || h < 2) return;
+    const frames = t.frames.map(f => {
+      const n = document.createElement('canvas'); n.width = w; n.height = h;
+      const g = n.getContext('2d');
+      path(g, s.pts.map(p => ({ x: p.x - x0, y: p.y - y0 })));
+      g.clip();
+      g.drawImage(f.canvas, x0, y0, w, h, 0, 0, w, h);
+      return { canvas: n, delay: f.delay };
+    });
+    // 元と同じ向き・大きさで、画面の同じ位置に置く
+    const L = t.L, W = state.canvasW, H = state.canvasH, bs = W / state.naturalW;
+    const rot = t.idx > 0 ? L.rotation : state.rotation, r90 = rot === 90 || rot === 270;
+    const flipH = t.idx > 0 ? L.flipH : state.flipH, flipV = t.idx > 0 ? L.flipV : state.flipV;
+    let dw, dh;
+    if (t.idx > 0) { const a = L.naturalW * L.scaleX * bs, b = L.naturalH * L.scaleY * bs; dw = r90 ? b : a; dh = r90 ? a : b; }
+    else { dw = (r90 ? H : W) * ((L && L.scaleX) || 1); dh = (r90 ? W : H) * ((L && L.scaleY) || 1); }
+    const lw = w * dw / c.width, lh = h * dh / c.height;
+    let lx = ((x0 + w / 2) / c.width - .5) * dw, ly = ((y0 + h / 2) / c.height - .5) * dh;
+    if (flipH) lx = -lx;
+    if (flipV) ly = -ly;
+    const a = rot * Math.PI / 180;
+    const offX = ((L && L.offsetX) || 0) + lx * Math.cos(a) - ly * Math.sin(a);
+    const offY = ((L && L.offsetY) || 0) + lx * Math.sin(a) + ly * Math.cos(a);
+    state.layers.push({
+      frames, name: '切り出し', offsetX: offX, offsetY: offY,
+      scaleX: (r90 ? lh : lw) / (w * bs), scaleY: (r90 ? lw : lh) / (h * bs),
+      visible: true, currentFrame: t.cur % frames.length, naturalW: w, naturalH: h, opacity: 1, kind: 'item',
+      brightness: 0, rotation: rot, flipH, flipV, simplify: 0, simpLevels: 0, simpSmooth: 0, simpEdge: 0, _simpCache: null,
+    });
+    state.selectedLayers = new Set([state.layers.length - 1]);
+    clearSel();
+    renderLayerPanel(); updateLayerPanelVisibility(); draw(); updateFileSize();
+    showToast('新しいレイヤーにしました');
+  }
+  $('paintSelErase').addEventListener('click', () => selEdit('erase'));
+  $('paintSelKeep').addEventListener('click', () => selEdit('keep'));
+  $('paintSelFill').addEventListener('click', () => selEdit('fill'));
+  $('paintSelCopy').addEventListener('click', selToLayer);
+  $('paintSelNone').addEventListener('click', clearSel);
+
   function syncFrames() {
     const t = paintTarget();
     const many = !!t && t.frames.length > 1;
@@ -17816,6 +17980,7 @@ function paintApply(t, fn) {
   function close() {
     if (card.hidden) return;
     card.hidden = true;
+    clearSel();
     document.body.classList.remove('paint-active');
     picking = false; $('paintPick').classList.remove('active');
     if (state.loaded && (state.frames.length > 1 || state.layers.some(L => L.frames.length > 1))) startAnimation();
@@ -17827,6 +17992,8 @@ function paintApply(t, fn) {
   $('paintClose').addEventListener('click', close);
   $('paintPen').addEventListener('click', () => setTool('pen'));
   $('paintEraser').addEventListener('click', () => setTool('eraser'));
+  $('paintRect').addEventListener('click', () => setTool('rect'));
+  $('paintLasso').addEventListener('click', () => setTool('lasso'));
   $('paintPick').addEventListener('click', () => { picking = !picking; $('paintPick').classList.toggle('active', picking); });
   $('paintPrev').addEventListener('click', () => stepFrame(-1));
   $('paintNext').addEventListener('click', () => stepFrame(1));
@@ -17879,18 +18046,23 @@ function paintApply(t, fn) {
     paintDetach(t);
     let p = paintPoint(e, t);
     if (e.altKey || picking) { pick(p, t); picking = false; $('paintPick').classList.remove('active'); return; }
+    if (tool === 'rect' || tool === 'lasso') { try { canvas.setPointerCapture(e.pointerId); } catch (_) {} selStart(e, t); return; }
     const c = t.frames[t.cur].canvas;
     const copy = () => { const n = document.createElement('canvas'); n.width = c.width; n.height = c.height; return n; };
     const before = copy(); before.getContext('2d').drawImage(c, 0, 0);
     stroke = { t, canvas: c, before, mask: copy(), box: [c.width, c.height, 0, 0], last: null,
       width: Math.max(1, +size.value * p.perPx), alpha: +alpha.value / 100, erase: tool === 'eraser', color: color.value, id: e.pointerId };
+    const area = selFor(t);
+    if (area) { const m = stroke.mask.getContext('2d'); path(m, area.pts); m.clip(); }   // 選んだ範囲の中だけに描く
     try { canvas.setPointerCapture(e.pointerId); } catch (_) {}
     addPoint(p);
   }, true);
   window.addEventListener('pointermove', e => {
     if (stroke && e.pointerId === stroke.id) { e.preventDefault(); addPoint(paintPoint(e, stroke.t)); }
+    else if (selDrag && e.pointerId === selDrag.id) { e.preventDefault(); selMove(e); }
   });
   const finish = e => {
+    if (selDrag && e.pointerId === selDrag.id) { selEnd(); return; }
     if (!stroke || e.pointerId !== stroke.id) return;
     const s = stroke; stroke = null;
     const [x0, y0, x1, y1] = s.box, w = x1 - x0, h = y1 - y0;
@@ -17925,6 +18097,9 @@ function paintApply(t, fn) {
     if (e.altKey) return;
     if (k === 'b') open('pen');
     else if (k === 'e') open('eraser');
+    else if (k === 'm') open('rect');
+    else if (k === 'l') open('lasso');
+    else if (!card.hidden && k === 'delete' && sel) selEdit('erase');
     else if (!card.hidden && (k === '[' || k === ']')) size.value = Math.max(1, Math.min(120, +size.value + (k === ']' ? 3 : -3)));
     else if (!card.hidden && k === 'escape') close();
   });
@@ -18359,6 +18534,214 @@ const KS = (function () {
   }
   document.getElementById('ksBtn').addEventListener('click', open);
   return { st, open, addItem, setPhoto, setBase, build, solveH, apply, render, calibrate, rect };
+})();
+
+/* ===== 効果: 背景を消す・色・ぼかし・縁取り・影 (GIFは全コマ) と、レイヤーの不透明度・重ね方 ===== */
+function fxRemoveBg(c, amount, ref, everywhere) {
+  const x = c.getContext('2d', { willReadFrequently: true }), W = c.width, H = c.height;
+  const img = x.getImageData(0, 0, W, H), d = img.data;
+  const key = ref || [d[0], d[1], d[2]];
+  const limit = Math.pow(amount * 2.2, 2);
+  const match = i => d[i + 3] > 0 && (d[i] - key[0]) ** 2 + (d[i + 1] - key[1]) ** 2 + (d[i + 2] - key[2]) ** 2 <= limit;
+  if (everywhere) {
+    for (let i = 0; i < d.length; i += 4) if (match(i)) d[i + 3] = 0;
+  } else {
+    // 外側(ふち)からつながっている所だけ消す
+    const seen = new Uint8Array(W * H), stack = [];
+    const push = p => { if (!seen[p]) { seen[p] = 1; if (d[p * 4 + 3] === 0 || match(p * 4)) stack.push(p); } };
+    for (let i = 0; i < W; i++) { push(i); push((H - 1) * W + i); }
+    for (let j = 0; j < H; j++) { push(j * W); push(j * W + W - 1); }
+    while (stack.length) {
+      const p = stack.pop(), px = p % W;
+      d[p * 4 + 3] = 0;
+      if (px > 0) push(p - 1);
+      if (px < W - 1) push(p + 1);
+      if (p >= W) push(p - W);
+      if (p < W * (H - 1)) push(p + W);
+    }
+  }
+  x.putImageData(img, 0, 0);
+}
+/* 太さなどは画像の長辺に対する割合なので、小さい見本と本番が同じ見た目になる */
+function fxUnit(c) { return Math.max(c.width, c.height) / 500; }
+function fxCopy(src) {
+  const c = document.createElement('canvas'); c.width = src.width; c.height = src.height;
+  c.getContext('2d', { willReadFrequently: true }).drawImage(src, 0, 0);
+  return c;
+}
+/* 縁取り・影が画像の外にはみ出す時に、足す余白 */
+function fxPad(src, p) {
+  const need = Math.ceil((p.outline + p.shadow * 3 + (p.outline || p.shadow ? p.blur * 2 : 0)) * fxUnit(src));
+  if (!need) return 0;
+  const d = src.getContext('2d', { willReadFrequently: true }).getImageData(0, 0, src.width, src.height).data;
+  let margin = need;
+  for (let y = 0; y < src.height; y++) for (let x = 0; x < src.width; x++) {
+    if (d[(y * src.width + x) * 4 + 3] > 8) margin = Math.min(margin, x, y, src.width - 1 - x, src.height - 1 - y);
+  }
+  return need - margin;
+}
+function fxRender(src, p, pad) {
+  const u = fxUnit(src);
+  let work = src;
+  if (p.bg > 0) { work = fxCopy(src); fxRemoveBg(work, p.bg, p.bgColor, p.bgAll); }
+  const W = src.width + pad * 2, H = src.height + pad * 2;
+  const make = () => { const c = document.createElement('canvas'); c.width = W; c.height = H; return c; };
+  const body = make(), b = body.getContext('2d', { willReadFrequently: true });
+  const filters = [];
+  if (p.hue) filters.push(`hue-rotate(${p.hue}deg)`);
+  if (p.sat !== 100) filters.push(`saturate(${p.sat}%)`);
+  if (p.contrast !== 100) filters.push(`contrast(${p.contrast}%)`);
+  if (p.bright !== 100) filters.push(`brightness(${p.bright}%)`);
+  if (p.blur) filters.push(`blur(${p.blur * u}px)`);
+  if (filters.length) b.filter = filters.join(' ');
+  b.drawImage(work, pad, pad);
+  let out = body;
+  if (p.outline > 0) {
+    const sil = make(), s = sil.getContext('2d');
+    s.drawImage(body, 0, 0);
+    s.globalCompositeOperation = 'source-in';
+    s.fillStyle = p.outlineColor; s.fillRect(0, 0, W, H);
+    out = make();
+    const o = out.getContext('2d', { willReadFrequently: true });
+    const r = p.outline * u, steps = Math.max(16, Math.min(72, Math.ceil(r * 3)));
+    for (let i = 0; i < steps; i++) o.drawImage(sil, Math.cos(i / steps * Math.PI * 2) * r, Math.sin(i / steps * Math.PI * 2) * r);
+    o.drawImage(body, 0, 0);
+  }
+  if (p.shadow > 0) {
+    const c = make(), s = c.getContext('2d', { willReadFrequently: true });
+    s.shadowColor = 'rgba(0,0,0,.5)';
+    s.shadowBlur = p.shadow * u * 1.5;
+    s.shadowOffsetX = s.shadowOffsetY = p.shadow * u;
+    s.drawImage(out, 0, 0);
+    out = c;
+  }
+  return out;
+}
+
+(function setupFx() {
+  const card = document.getElementById('fxCard');
+  if (!card) return;
+  const $ = id => document.getElementById(id);
+  const view = $('fxView');
+  let bgColor = null, small = null, timer = 0;
+  const params = () => ({
+    bg: +$('fxBg').value, bgColor, bgAll: $('fxBgAll').checked,
+    hue: +$('fxHue').value, sat: +$('fxSat').value, contrast: +$('fxCon').value, bright: +$('fxBri').value,
+    blur: +$('fxBlur').value, outline: +$('fxLine').value, outlineColor: $('fxLineColor').value, shadow: +$('fxShadow').value,
+  });
+  const changed = p => p.bg || p.hue || p.sat !== 100 || p.contrast !== 100 || p.bright !== 100 || p.blur || p.outline || p.shadow;
+  const canExpand = t => t.idx > 0 || state.layers.length < 2;
+
+  function preview() {
+    $('fxApply').disabled = !changed(params());   // 動かしてすぐ押しても効くように
+    clearTimeout(timer);
+    timer = setTimeout(() => {
+      const t = paintTarget();
+      if (!t || card.hidden) return;
+      const src = t.frames[t.cur].canvas, k = Math.min(1, 420 / Math.max(src.width, src.height));
+      small = document.createElement('canvas');
+      small.width = Math.max(1, Math.round(src.width * k)); small.height = Math.max(1, Math.round(src.height * k));
+      small.getContext('2d', { willReadFrequently: true }).drawImage(src, 0, 0, small.width, small.height);
+      const p = params();
+      const out = fxRender(small, p, canExpand(t) ? fxPad(small, p) : 0);
+      view.width = out.width; view.height = out.height;
+      view.getContext('2d').drawImage(out, 0, 0);
+      $('fxApply').disabled = !changed(p);
+      $('fxLayer').hidden = !(t.idx > 0);
+      if (t.idx > 0) {
+        $('fxOpacity').value = Math.round((t.L.opacity != null ? t.L.opacity : 1) * 100);
+        $('fxBlend').value = t.L.blend || 'source-over';
+      }
+    }, 30);
+  }
+  function reset() {
+    bgColor = null;
+    [['fxBg', 0], ['fxHue', 0], ['fxSat', 100], ['fxCon', 100], ['fxBri', 100], ['fxBlur', 0], ['fxLine', 0], ['fxShadow', 0]].forEach(([id, v]) => { $(id).value = v; });
+    $('fxBgAll').checked = false;
+    preview();
+  }
+  function setFrames(idx, L, s) {
+    if (idx > 0) { L.frames = s.frames; L.naturalW = s.w; L.naturalH = s.h; L._simpCache = null; L.currentFrame %= s.frames.length; }
+    else {
+      state.frames = s.frames; state.naturalW = s.w; state.naturalH = s.h;
+      if (state.layers[0]) { state.layers[0].frames = s.frames.map(f => ({ canvas: f.canvas, delay: f.delay })); state.layers[0].naturalW = s.w; state.layers[0].naturalH = s.h; }
+      state.currentFrame %= s.frames.length;
+      recalculateFrame(); recomputeLayout();
+    }
+    paintRefresh({ idx: idx || 1 });
+  }
+  async function apply() {
+    const t = paintTarget(), p = params();
+    if (!t || !changed(p)) return;
+    if (state.deformActive || (state.shrink > 0 && state.shrinkSubMode === 'bg')) { showToast('背景拡張・変形を決定してから使ってね'); return; }
+    $('fxApply').disabled = true; $('fxApply').textContent = '作っています…';
+    await new Promise(r => setTimeout(r, 30));
+    const src = t.frames.map(f => f.canvas);
+    // 背景を消す色は、全コマで今のコマと同じ色にそろえる
+    if (p.bg && !p.bgColor) { const d = src[t.cur].getContext('2d').getImageData(0, 0, 1, 1).data; p.bgColor = [d[0], d[1], d[2]]; }
+    let pad = 0;
+    if (canExpand(t)) src.forEach(c => { let s = c; if (p.bg) { s = fxCopy(c); fxRemoveBg(s, p.bg, p.bgColor, p.bgAll); } pad = Math.max(pad, fxPad(s, p)); });
+    const frames = t.frames.map(f => ({ canvas: fxRender(f.canvas, p, pad), delay: f.delay }));
+    let before = { frames: t.frames.map(f => ({ canvas: f.canvas, delay: f.delay })), w: t.frames[0].canvas.width, h: t.frames[0].canvas.height };
+    let now = { frames, w: frames[0].canvas.width, h: frames[0].canvas.height };
+    const idx = t.idx, L = t.L;
+    paintPush({
+      bytes: before.w * before.h * 4 * before.frames.length,
+      live: () => (idx > 0 ? state.layers.includes(L) && L.frames[0].canvas : state.frames[0] && state.frames[0].canvas) === now.frames[0].canvas,
+      swap: () => { const next = before; before = now; now = next; setFrames(idx, L, now); preview(); },
+    });
+    setFrames(idx, L, now);
+    $('fxApply').textContent = '決定';
+    reset();
+  }
+  function open() {
+    if (state.thumbMode) return;
+    if (!state.loaded) { showToast('先に画像を入れてね'); return; }
+    closeOtherToolCards('fxCard');
+    card.hidden = false;
+    stopAnimation();
+    reset();
+  }
+  function close() {
+    if (card.hidden) return;
+    card.hidden = true;
+    if (state.loaded && (state.frames.length > 1 || state.layers.some(L => L.frames.length > 1))) startAnimation();
+  }
+  window.__fxClose = close;
+  $('fxQuick').addEventListener('click', () => card.hidden ? open() : close());
+  $('fxClose').addEventListener('click', close);
+  $('fxReset').addEventListener('click', reset);
+  $('fxApply').addEventListener('click', apply);
+  ['fxBg', 'fxBgAll', 'fxHue', 'fxSat', 'fxCon', 'fxBri', 'fxBlur', 'fxLine', 'fxLineColor', 'fxShadow'].forEach(id => $(id).addEventListener('input', preview));
+  // 見本をクリック: その色を「消す色」にする
+  view.addEventListener('click', e => {
+    if (!small) return;
+    const r = view.getBoundingClientRect(), pad = (view.width - small.width) / 2;
+    const x = Math.floor((e.clientX - r.left) / r.width * view.width - pad), y = Math.floor((e.clientY - r.top) / r.height * view.height - pad);
+    if (x < 0 || y < 0 || x >= small.width || y >= small.height) return;
+    const d = small.getContext('2d').getImageData(x, y, 1, 1).data;
+    bgColor = [d[0], d[1], d[2]];
+    if (!+$('fxBg').value) $('fxBg').value = 30;
+    preview();
+  });
+  const layerProp = () => {
+    const t = paintTarget();
+    if (!t || !(t.idx > 0)) return;
+    t.L.opacity = +$('fxOpacity').value / 100;
+    t.L.blend = $('fxBlend').value;
+    draw(); updateFileSize();
+  };
+  $('fxOpacity').addEventListener('input', layerProp);
+  $('fxBlend').addEventListener('change', layerProp);
+  // レイヤーを選び直したら見本も替える
+  document.addEventListener('click', e => { if (!card.hidden && e.target.closest && e.target.closest('#layerList, .layer-panel')) preview(); });
+  document.addEventListener('keydown', e => {
+    const tag = (e.target && e.target.tagName) || '';
+    if (/TEXTAREA|SELECT/.test(tag) || (tag === 'INPUT' && !/range|checkbox|color|file/.test(e.target.type))) return;
+    if (!state.loaded || state.thumbMode || !canvas.offsetParent || e.ctrlKey || e.metaKey || e.altKey) return;
+    if (e.key.toLowerCase() === 'f') card.hidden ? open() : close();
+    else if (e.key === 'Escape') close();
+  });
 })();
 
 /* ===== Init ===== */

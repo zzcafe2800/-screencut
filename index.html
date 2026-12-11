@@ -2365,6 +2365,29 @@ canvas.deform-active:active { cursor: grabbing; }
   .rec-item { height: 38px; padding-left: 22px; padding-right: 12px; }
 }
 
+.vo-overlay { z-index: 100000 !important; }
+.guide-card.vo-card, .guide-card.wc-card { width: min(92vw, 420px); max-height: 90vh; overflow-y: auto; text-align: center; }
+.vo-card video { width: 100%; max-height: 38vh; background: #222; border-radius: 10px; }
+.vo-card label { display: block; text-align: left; font-size: 13px; margin-top: 8px; }
+.vo-card input[type=range] { width: 100%; }
+.vo-seg { display: flex; gap: 6px; margin-top: 10px; }
+.vo-seg button { flex: 1; padding: 9px; border: 1.5px solid #cfdde5; background: #fff; border-radius: 10px; cursor: pointer; }
+.vo-seg button.on { background: #5b9cb8; border-color: #5b9cb8; color: #fff; font-weight: 700; }
+.vo-info { margin: 8px 0; font-size: 13px; font-weight: 700; }
+.vo-info.heavy { color: #d9534f; }
+.vo-actions { display: flex; gap: 10px; justify-content: center; margin-top: 10px; }
+.vo-actions button, .vo-actions label { padding: 10px 24px; border-radius: 999px; border: 1.5px solid #5b9cb8; background: #fff; color: #386d84; font-size: 14px; cursor: pointer; }
+.vo-actions .vo-ok { background: #5b9cb8; color: #fff; font-weight: 700; }
+.wc-total { padding: 12px; border-radius: 12px; background: #eef6f9; }
+.wc-total big { display: block; font-size: 22px; font-weight: 700; }
+.wc-total span { font-size: 12px; }
+.wc-total.lv1 { background: #fff3d6; }
+.wc-total.lv2 { background: #fde3e1; }
+.wc-list { max-height: 38vh; overflow-y: auto; margin-top: 8px; text-align: left; font-size: 12px; }
+.wc-row { display: flex; justify-content: space-between; gap: 8px; padding: 6px 8px; border-bottom: 1px solid #e5edf1; }
+.wc-row.lv1 { background: #fff8e6; }
+.wc-row.lv2 { background: #fdeceb; }
+.wc-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .btn.gogh-fit { display: flex; flex-direction: column; align-items: center; line-height: 1.35; padding: 5px 14px; text-transform: none; letter-spacing: 0; border-radius: 12px; }
 .gogh-fit b { font-size: 12px; }
 .gogh-fit b::before { content: 'gogh '; font-weight: 400; opacity: .7; }
@@ -4373,6 +4396,9 @@ body.ratio-guide-on.sidebar-hidden #ratioGuide { display: none; }
         <path d="M17 2l4 4-4 4M21 6H9a4 4 0 00-4 4v2"/>
         <path d="M7 22l-4-4 4-4M3 18h12a4 4 0 004-4v-2"/>
       </svg>
+    </button>
+    <button id="weightBtn" class="icon-btn" type="button" aria-label="部屋の重さチェック" title="部屋の重さチェック">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9h12l2.5 11h-17z"/><circle cx="12" cy="5.5" r="2.5"/></svg>
     </button>
     <button id="creditBtn" class="icon-btn" aria-label="クレジット・機能" title="クレジット / できること">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
@@ -8195,6 +8221,7 @@ function buildItemRow(it) {
     </svg>
   </button>`;
   el.innerHTML = `${ic}<span class="item-label">${it.name}</span><span class="item-ratio">${it.w} : ${it.h}</span>${nt}${pinBtn}`;
+  el.title = itemSizeText(it);
   el.addEventListener('click', () => selectItem(it, el));
   el.querySelector('.pin-btn').addEventListener('click', ev => togglePin(it, ev));
   return el;
@@ -8315,6 +8342,7 @@ function renderSidebar() {
       <svg width="13" height="13" viewBox="0 0 24 24" fill="${pinned ? 'currentColor' : 'none'}" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-7-4.5-9-9.5C1.5 7 5 4 8 5c2 .5 3 2 4 3 1-1 2-2.5 4-3 3-1 6.5 2 5 6.5-2 5-9 9.5-9 9.5z"/></svg>
     </button>`;
     card.innerHTML = `${ic}<span class="sr-name">${it.name}</span><span class="sr-ratio">${it.w} : ${it.h}</span>${pinBtn}`;
+    card.title = itemSizeText(it);
     card.addEventListener('click', () => selectItem(it, null));
     card.querySelector('.sr-pin').addEventListener('click', ev => {
       togglePin(it, ev);
@@ -8338,6 +8366,7 @@ function selectItem(item, el) {
   }
   ratioText.innerHTML = `${item.w}<span class="colon">:</span>${item.h}`;
   ratioName.textContent = item.name;
+  ratioName.title = itemSizeText(item);
   ratioName.classList.remove('placeholder');
   ratioIconSlot.innerHTML = item.icon ? `<img src="${item.icon}" alt="">` : '';
   recalculateFrame();
@@ -13111,7 +13140,8 @@ function makeDroppable(el, onFile) {
 
 /* ===== Video → GIF ===== */
 
-async function decodeVideoToFrames(file, onProgress) {
+async function decodeVideoToFrames(file, onProgress, opts) {
+  opts = opts || {};
   const video = document.createElement('video');
   video.muted = true;
   video.playsInline = true;
@@ -13129,15 +13159,18 @@ async function decodeVideoToFrames(file, onProgress) {
     if (!W || !H || !isFinite(duration) || duration <= 0) {
       throw new Error('動画のサイズが取得できません');
     }
-    // Sampling: 10 FPS, max 60 frames (= up to 6s); for longer videos, lower FPS
-    const targetFPS = 10;
-    const maxFrames = 60;
-    let frameCount = Math.max(1, Math.min(maxFrames, Math.round(duration * targetFPS)));
-    const stepSec = duration / frameCount;
+    // 既定は 10fps・最大60コマ。読み込み時の設定があればそれに従う
+    const start = Math.min(Math.max(0, opts.start || 0), Math.max(0, duration - 0.1));
+    const length = Math.min(opts.length || duration, duration - start);
+    const frameCount = Math.max(1, Math.min(opts.maxFrames || 60, Math.round(length * (opts.fps || 10))));
+    const stepSec = length / frameCount;
     const frameDelayMs = Math.max(20, Math.round(stepSec * 1000));
+    // メモリを使いすぎないように、長い辺は1280まで
+    const shrink = Math.min(1, 1280 / Math.max(W, H));
+    const outW = Math.round(W * shrink), outH = Math.round(H * shrink);
     const frames = [];
     for (let i = 0; i < frameCount; i++) {
-      const t = Math.min(duration - 0.001, (i + 0.5) * stepSec);
+      const t = Math.min(duration - 0.001, start + (i + 0.5) * stepSec);
       await new Promise((resolve, reject) => {
         const onSeeked = () => { video.removeEventListener('seeked', onSeeked); resolve(); };
         const onErr = () => { video.removeEventListener('error', onErr); reject(new Error('seek失敗')); };
@@ -13148,13 +13181,13 @@ async function decodeVideoToFrames(file, onProgress) {
       // tiny extra wait so the painted frame is up to date in some browsers
       await new Promise(r => setTimeout(r, 0));
       const snap = document.createElement('canvas');
-      snap.width = W;
-      snap.height = H;
-      snap.getContext('2d').drawImage(video, 0, 0);
+      snap.width = outW;
+      snap.height = outH;
+      snap.getContext('2d').drawImage(video, 0, 0, outW, outH);
       frames.push({ canvas: snap, delay: frameDelayMs });
       if (onProgress) onProgress(i + 1, frameCount);
     }
-    return { width: W, height: H, frames };
+    return { width: outW, height: outH, frames };
   } finally {
     URL.revokeObjectURL(url);
   }
@@ -15090,6 +15123,7 @@ recommendFile.addEventListener('change', async e => {
       await loadFile(f);
     }
     // メイン状態の natural サイズから推薦
+    if (!state.loaded) { if (introTextEl) introTextEl.innerHTML = introOrig; return; }  // 動画の設定を「やめる」
     const targetRatio = state.naturalW / state.naturalH;
     showRecommendations(targetRatio);
   } catch (err) {
@@ -15101,6 +15135,8 @@ recommendFile.addEventListener('change', async e => {
 
 /* video を直接 GIF化して state.frames に流し込む (動画読み込みの統一処理) */
 async function loadVideoAsGif(f) {
+  const videoOpts = await askVideoOptions(f);
+  if (!videoOpts) return;
   if (rmState.active) exitRoomMatchPreview();  // 色加工の途中なら、今の見た目で終える
   state.fileType = 'gif';
   state.fileSize = f.size;
@@ -15136,7 +15172,7 @@ async function loadVideoAsGif(f) {
         if (introTextEl && recommendOverlay.classList.contains('shown'))
           introTextEl.innerHTML = `<b>読み込み中…</b> ${cur}/${total}`;
       } catch {}
-    });
+    }, videoOpts);
     state.naturalW = decoded.width;
     state.naturalH = decoded.height;
     state.frames = decoded.frames;
@@ -16617,6 +16653,168 @@ document.getElementById('goghFit').addEventListener('click', () => {
   try { localStorage.setItem('goghFit', state.goghFit); } catch (e) {}
   updateDimLine();
 });
+
+/* ===== アイテムの実寸 (カーソルを合わせると出る) ===== */
+function itemSizeText(it) {
+  const cm = ITEM_CM[it.name];
+  if (!cm) return it.name;
+  const w = it.w >= it.h ? cm : Math.max(1, Math.round(cm * it.w / it.h));
+  const h = it.h >= it.w ? cm : Math.max(1, Math.round(cm * it.h / it.w));
+  return `${it.name}\nゲーム内で 約 ${w} × ${h} cm`;
+}
+function itemByName(name) {
+  for (const c of CATEGORIES) for (const it of c.items) if (it.name === name) return it;
+  return null;
+}
+document.addEventListener('mouseover', e => {
+  const el = e.target.closest && e.target.closest('.st3-name, .rec-name');
+  if (!el || el.title) return;
+  const it = itemByName(el.firstChild ? el.firstChild.textContent.trim() : '');
+  if (it) el.title = itemSizeText(it);
+});
+
+/* ===== 動画の長さ・なめらかさを選ぶ ===== */
+const VIDEO_MAX_FRAMES = 150;
+function askVideoOptions(file) {
+  return new Promise(resolve => {
+    const url = URL.createObjectURL(file);
+    const ov = document.createElement('div');
+    ov.className = 'guide-overlay shown vo-overlay';
+    ov.innerHTML = `<div class="guide-card vo-card"><h3>動画 → GIF</h3>
+      <video muted playsinline preload="auto"></video>
+      <label>開始 <b class="vo-sv"></b><input type="range" class="vo-start" min="0" step="0.1" value="0"></label>
+      <label>長さ <b class="vo-lv"></b><input type="range" class="vo-len" min="0.5" step="0.1"></label>
+      <div class="vo-seg">
+        <button type="button" data-fps="6" title="コマを少なくして軽くする">軽い</button>
+        <button type="button" data-fps="10" class="on" title="ふだん使い">ふつう</button>
+        <button type="button" data-fps="15" title="動きがなめらか。そのぶん重い">なめらか</button>
+      </div>
+      <div class="vo-info"></div>
+      <div class="vo-actions"><button type="button" class="vo-cancel">やめる</button><button type="button" class="vo-ok">決定</button></div></div>`;
+    const q = s => ov.querySelector(s);
+    const video = q('video'), start = q('.vo-start'), len = q('.vo-len');
+    let fps = 10, duration = 0;
+    const done = value => { URL.revokeObjectURL(url); ov.remove(); resolve(value); };
+    const update = () => {
+      const s = +start.value;
+      const l = Math.min(+len.value, Math.max(0.1, duration - s));
+      const n = Math.max(1, Math.min(VIDEO_MAX_FRAMES, Math.round(l * fps)));
+      q('.vo-sv').textContent = s.toFixed(1) + '秒';
+      q('.vo-lv').textContent = l.toFixed(1) + '秒';
+      q('.vo-info').textContent = `${n}コマ` + (n > 90 ? '・重くなりそう' : '') + (l * fps > VIDEO_MAX_FRAMES ? '・上限のため少しカクつく' : '');
+      q('.vo-info').classList.toggle('heavy', n > 90);
+    };
+    video.onloadedmetadata = () => {
+      duration = video.duration;
+      if (!isFinite(duration) || duration <= 0) { done({}); return; }
+      start.max = Math.max(0, duration - 0.5).toFixed(1);
+      len.max = duration.toFixed(1);
+      len.value = duration.toFixed(1);
+      video.currentTime = 0.01;
+      document.body.appendChild(ov);
+      update();
+    };
+    video.onerror = () => done({});
+    start.addEventListener('input', () => { video.currentTime = +start.value; update(); });
+    len.addEventListener('input', update);
+    ov.querySelectorAll('.vo-seg button').forEach(b => b.addEventListener('click', () => {
+      fps = +b.dataset.fps;
+      ov.querySelectorAll('.vo-seg button').forEach(x => x.classList.toggle('on', x === b));
+      update();
+    }));
+    q('.vo-cancel').addEventListener('click', () => done(null));
+    q('.vo-ok').addEventListener('click', () => {
+      const s = +start.value;
+      done({ start: s, length: Math.min(+len.value, Math.max(0.1, duration - s)), fps, maxFrames: VIDEO_MAX_FRAMES });
+    });
+    video.src = url;
+  });
+}
+
+/* ===== 部屋の重さチェック ===== */
+function gifInfo(data) {
+  const w = data[6] | data[7] << 8, h = data[8] | data[9] << 8;
+  let p = 13 + ((data[10] & 0x80) ? 3 << ((data[10] & 7) + 1) : 0), frames = 0;
+  const skip = () => { while (p < data.length && data[p]) p += data[p] + 1; p++; };
+  while (p < data.length && data[p] !== 0x3B) {
+    if (data[p] === 0x21) { p += 2; skip(); }
+    else if (data[p] === 0x2C) {
+      frames++;
+      const flags = data[p + 9];
+      p += 10 + ((flags & 0x80) ? 3 << ((flags & 7) + 1) : 0) + 1;
+      skip();
+    } else break;
+  }
+  return { w, h, frames: Math.max(1, frames) };
+}
+const weightList = [];
+async function addWeightFiles(files) {
+  for (const f of Array.from(files || [])) {
+    try {
+      let info;
+      if (/\.gif$/i.test(f.name) || f.type === 'image/gif') info = gifInfo(new Uint8Array(await f.arrayBuffer()));
+      else if (/^image\//.test(f.type)) { const bm = await createImageBitmap(f); info = { w: bm.width, h: bm.height, frames: 1 }; bm.close(); }
+      else continue;
+      const gif = /\.gif$/i.test(f.name) || f.type === 'image/gif';
+      // PNG などはゲーム内で最大1024の正方形、GIF はそのままの大きさ × コマ数
+      const side = Math.min(1024, Math.max(info.w, info.h));
+      const mem = gif ? info.w * info.h * 4 * info.frames : side * side * 4;
+      weightList.push({ name: f.name, gif, size: f.size, mem, ...info });
+    } catch (e) { console.warn('読めない画像', f.name, e); }
+  }
+  renderWeight();
+}
+function renderWeight() {
+  const ov = document.getElementById('weightOverlay');
+  if (!ov) return;
+  const MB = 1048576;
+  const file = weightList.reduce((s, x) => s + x.size, 0) / MB;
+  const mem = weightList.reduce((s, x) => s + x.mem, 0) / MB;
+  const level = (v, a, b) => v > b ? 2 : v > a ? 1 : 0;
+  const worst = Math.max(level(file, 50, 100), level(mem, 250, 400), weightList.length > 100 ? 1 : 0);
+  const head = ov.querySelector('.wc-total');
+  head.className = 'wc-total lv' + (weightList.length ? worst : 0);
+  head.innerHTML = weightList.length
+    ? `<big>${['軽い', 'やや重い', '重い'][worst]}</big><span>${weightList.length}枚 ・ ファイル ${file.toFixed(1)}MB ・ メモリ 約${mem.toFixed(0)}MB</span>`
+    : '<big>画像をまとめて入れてね</big>';
+  const list = ov.querySelector('.wc-list');
+  list.innerHTML = '';
+  [...weightList].sort((a, b) => b.mem - a.mem).forEach(x => {
+    const row = document.createElement('div');
+    row.className = 'wc-row lv' + level(x.mem / MB, 16, 64);
+    const name = document.createElement('span'); name.className = 'wc-name'; name.textContent = x.name;
+    const info = document.createElement('span');
+    info.textContent = `${x.w}×${x.h}` + (x.frames > 1 ? ` ${x.frames}コマ` : '') + ` ・ ${formatBytes(x.size)}`;
+    if (!x.gif && Math.max(x.w, x.h) > 1024) { row.title = 'ゲーム内では1024pxに縮みます。先に小さくするとファイルが軽くなります'; info.textContent += ' ・ 大きすぎ'; }
+    if (x.gif && x.mem / MB > 64) row.title = 'GIFはゲーム内で縮みません。「gogh おすすめ」で作り直すと軽くなります';
+    row.append(name, info);
+    list.appendChild(row);
+  });
+}
+function openWeightCheck() {
+  let ov = document.getElementById('weightOverlay');
+  if (!ov) {
+    ov = document.createElement('div');
+    ov.id = 'weightOverlay';
+    ov.className = 'guide-overlay';
+    ov.innerHTML = `<div class="guide-card wc-card"><button type="button" class="guide-close" aria-label="閉じる">×</button>
+      <h3>部屋の重さチェック</h3><div class="wc-total"></div><div class="wc-list"></div>
+      <div class="vo-actions"><button type="button" class="wc-clear">空にする</button><label class="vo-ok">画像を入れる<input type="file" accept="image/*,.gif" multiple hidden></label></div></div>`;
+    document.body.appendChild(ov);
+    const input = ov.querySelector('input');
+    input.addEventListener('change', () => { const files = Array.from(input.files); input.value = ''; addWeightFiles(files); });
+    ov.querySelector('.guide-close').addEventListener('click', () => ov.classList.remove('shown'));
+    ov.querySelector('.wc-clear').addEventListener('click', () => { weightList.length = 0; renderWeight(); });
+    ov.addEventListener('click', e => { if (e.target === ov) ov.classList.remove('shown'); });
+    ['dragenter', 'dragover', 'drop'].forEach(type => ov.addEventListener(type, e => {
+      e.preventDefault(); e.stopPropagation();
+      if (type === 'drop') addWeightFiles(e.dataTransfer.files);
+    }));
+  }
+  ov.classList.add('shown');
+  renderWeight();
+}
+document.getElementById('weightBtn').addEventListener('click', openWeightCheck);
 
 async function processCell(cell, transformedFrames, brightness, qualityLevel, onProgress) {
   // 目標比 = ソース上のセル比 (= アイテム比 / パターン比 / 手動範囲比)

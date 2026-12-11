@@ -12934,6 +12934,10 @@ function recalculateFrame() {
       state.frameW = fw; state.frameH = fh;
       state.frameX = (state.canvasW - fw) / 2;
       state.frameY = (state.canvasH - fh) / 2;
+    } else if (state.splitW > 1 || state.splitH > 1) {
+      // アイテム未選択でも分割できるよう、画像全体を枠として扱う
+      state.frameX = 0; state.frameY = 0;
+      state.frameW = state.canvasW; state.frameH = state.canvasH;
     }
     return;
   }
@@ -13176,7 +13180,7 @@ function draw() {
     }
   }
 
-  if (!state.ratio) return;
+  if (!state.ratio && !(state.splitW > 1 || state.splitH > 1)) return;
 
   // Dark mask outside frame
   ctx.fillStyle = state.previewMaskWhite ? '#ffffff' : 'rgba(20,30,40,0.5)';
@@ -13227,6 +13231,7 @@ function draw() {
   // Resize handle (top-right)
   const hx = state.frameX + state.frameW;
   const hy = state.frameY;
+  if (state.ratio) {
   ctx.fillStyle = 'rgba(0,0,0,0.18)';
   ctx.beginPath(); ctx.arc(hx, hy, HANDLE_R + 1.5, 0, Math.PI * 2); ctx.fill();
   ctx.fillStyle = '#ffffff';
@@ -13234,6 +13239,7 @@ function draw() {
   ctx.strokeStyle = 'rgba(0,0,0,0.3)';
   ctx.lineWidth = 0.8;
   ctx.beginPath(); ctx.arc(hx, hy, HANDLE_R, 0, Math.PI * 2); ctx.stroke();
+  }
 
   // 画像変形モード: 画像の表示矩形を白い枠で囲む + 左上に■ハンドル
   if (state.deformActive) {
@@ -16352,6 +16358,29 @@ async function saveThumb() {
   }
 }
 
+/* 1レイヤー時: 回転/反転/明るさ/単純化/縮小/変形/トリミングを焼き込んだフレーム列(アイテム未選択の保存用) */
+function bakeBaseFrames() {
+  const n = state.frames.length;
+  const lo = Math.max(0, Math.min(state.trimStart, n - 1));
+  const hi = Math.max(lo, Math.min(state.trimEnd, n - 1));
+  const fx = state.simplify > 0 || (state.shrink > 0 && state.shrinkSubMode === "bg") || state.deformActive;
+  const out = [];
+  for (let i = lo; i <= hi; i++) {
+    const src = fx ? getEffectFrame(i) : state.frames[i].canvas;
+    const t = transformFrameToCanvas(src);
+    let c = t;
+    if (state.brightness > 0) {
+      c = document.createElement('canvas');
+      c.width = t.width; c.height = t.height;
+      const x = c.getContext('2d');
+      x.filter = `brightness(${getBrightnessFactor(state.brightness)})`;
+      x.drawImage(t, 0, 0);
+      x.filter = 'none';
+    }
+    out.push({ canvas: c, delay: state.frames[i].delay });
+  }
+  return out;
+}
 async function save() {
   if (!state.loaded) return;
   // 部屋サムネくん: サムネ枠の中身を直接エクスポート (クロップ機構を通さない)
@@ -16364,17 +16393,17 @@ async function save() {
     if (hasAnimatedContent()) { showToast('GIFのためこの保存方法はできません'); return; }
     saveBtn.disabled = true; const o = saveBtn.innerHTML;
     try {
-      const comp = (state.layers.length >= 2) ? compositeAllLayers() : state.frames;
+      const comp = (state.layers.length >= 2) ? compositeAllLayers() : bakeBaseFrames();
       await saveSingleAsGif(comp[0].canvas, buildBaseName());
     } catch (e) { console.error(e); showToast('保存に失敗しました'); }
     finally { saveBtn.innerHTML = o; updateSaveBtn(); }
     return;
   }
   // 比率(アイテム比)未選択 → 現在の状態(位置・サイズ)のまま全体を1枚保存
-  if (!state.ratio) {
+  if (!state.ratio && state.splitW * state.splitH === 1) {
     saveBtn.disabled = true; const o = saveBtn.innerHTML;
     try {
-      const comp = (state.layers.length >= 2) ? compositeAllLayers() : state.frames;
+      const comp = (state.layers.length >= 2) ? compositeAllLayers() : bakeBaseFrames();
       const q = state.quality;
       const sc = q > 0 ? (1 / Math.sqrt(Math.pow(QUALITY_FACTOR, q))) : 1;  // 画質低下: 解像度スケール
       if (comp && comp.length > 1) {

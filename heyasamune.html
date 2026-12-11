@@ -370,6 +370,19 @@
   .mBtn.ghost{background:#fff;border-color:var(--ink)}
   .mBtn.ghost:hover{background:var(--paper-2)}
   .mBtn.ghost b{color:var(--ink)}
+  .histBtns{position:absolute;top:14px;left:16px;z-index:6;display:flex;gap:8px}
+  .histBtns button{width:40px;height:40px;border-radius:50%;border:1px solid var(--line);background:#fff;color:var(--ink);font-size:20px;line-height:1;cursor:pointer}
+  .histBtns button:hover:not(:disabled){border-color:var(--blue);color:var(--blue)}
+  .histBtns button:disabled{opacity:.35;cursor:default}
+  canvas#c{cursor:grab;touch-action:none}
+  canvas#c:active{cursor:grabbing}
+  body.dropping .stage{outline:3px dashed var(--blue);outline-offset:-10px}
+  .mine{margin:0 0 16px}
+  .mine .swatch img{width:100%;display:block;border-radius:6px}
+  .mineX{position:absolute;top:-6px;right:-6px;width:22px;height:22px;border-radius:50%;border:1px solid var(--line);background:#fff;color:var(--ink-soft);cursor:pointer;line-height:1;padding:0}
+  .mineAdd{border:2px dashed var(--accent-soft);border-radius:10px;background:#fff;color:var(--blue-d);font:inherit;font-size:20px;cursor:pointer;min-height:58px}
+  .mineAdd span{display:block;font-size:10px}
+  .mineAdd:hover{border-color:var(--blue)}
 </style>
 </head>
 <body>
@@ -377,7 +390,10 @@
 <div class="stage">
   <div class="canvas-wrap">
     <canvas id="c" width="1920" height="1080"></canvas>
-    <div class="hint">文字・人物はキャンバス上で指でドラッグ</div>
+    <div class="hint">ドラッグ：移動　／　ホイール・2本指：写真を拡大　／　Ctrl+V：写真を貼る　／　Ctrl+Z：戻る</div>
+  </div>
+  <div class="histBtns">
+    <button id="undoBtn" title="戻る (Ctrl+Z)">↶</button><button id="redoBtn" title="進む (Ctrl+Y)">↷</button>
   </div>
   <button id="pvBtn" class="pvbtn">✦ プレビュー</button>
 </div>
@@ -404,6 +420,7 @@
     <div class="pane" data-p="easy">
       <div class="tiny">① 写真をえらぶ → ② 雰囲気をタップ → ③ 右上「✦ プレビュー」で確認</div>
       <div class="row"><button class="btn primary full" id="easyImg">部屋の画像をえらぶ</button></div>
+      <div class="mine"></div>
       <div id="easyPresets"></div>
       <hr>
       <div class="row"><button class="btn full" id="sfl1">🎲 おまかせシャッフル（かぶらない一枚に）</button></div>
@@ -504,6 +521,7 @@
 
     <!-- FINISH -->
     <div class="pane" data-p="finish">
+      <div class="mine"></div>
       <div class="tiny">雰囲気プリセット（枠・色・暗がりを一気に）。文字配置は「文字」タブのレイアウト見本で。</div>
       <div class="row"><div id="presets"></div></div>
       <div class="fold" id="foldBg">
@@ -1682,6 +1700,7 @@ function render(){
   for(const c of S.people)drawChar(c);
   for(const b of S.text.blocks)drawBlock(b);
   miniUpdate();
+  if(!exporting&&window.onRendered)window.onRendered();
   if(!exporting&&selId){const sb=S.text.blocks.find(b=>b.id===selId);
     if(sb&&sb._box){ctx.save();ctx.setLineDash([10,8]);ctx.strokeStyle="rgba(200,120,60,.9)";ctx.lineWidth=3;
       ctx.strokeRect(sb._box.x,sb._box.y,sb._box.w,sb._box.h);ctx.restore();}}
@@ -1773,10 +1792,29 @@ function toCanvas(e){const b=cv.getBoundingClientRect();
   return{x:px/b.width*W,y:py/b.height*H};}
 function hit(box,p){return box&&p.x>=box.x&&p.x<=box.x+box.w&&p.y>=box.y&&p.y<=box.y+box.h;}
 function pDown(e){const p=toCanvas(e);
+  if(e.button>0)return;
+  if(e.touches&&e.touches.length===2&&S.room.img){drag={type:"pinch",d:pinchInfo(e).d,zoom:S.room.zoom,p};return e.preventDefault();}
   for(let i=S.people.length-1;i>=0;i--)if(hit(S.people[i]._box,p)){drag={type:"char",ref:S.people[i],p};return e.preventDefault();}
   for(let i=S.text.blocks.length-1;i>=0;i--)if(hit(S.text.blocks[i]._box,p)){
-    selId=S.text.blocks[i].id;drag={type:"text",ref:S.text.blocks[i],p};buildBlockTabs();renderEditor();return e.preventDefault();}}
-function pMove(e){if(!drag)return;e.preventDefault();const p=toCanvas(e),dx=(p.x-drag.p.x)/W,dy=(p.y-drag.p.y)/H;drag.p=p;
+    selId=S.text.blocks[i].id;drag={type:"text",ref:S.text.blocks[i],p};buildBlockTabs();renderEditor();return e.preventDefault();}
+  if(S.room.img){drag={type:"room",p};e.preventDefault();}}
+function roomLimits(){const r=photoRegion(),ir=S.room.img.width/S.room.img.height;let dw,dh;
+  if(ir>r.w/r.h){dh=r.h;dw=dh*ir;}else{dw=r.w;dh=dw/ir;}
+  return{r,x:Math.max(0,(dw*S.room.zoom-r.w)/2/r.w),y:Math.max(0,(dh*S.room.zoom-r.h)/2/r.h)};}
+function zoomRoom(z,at){z=clamp(z,1,2.6);const k=z/S.room.zoom,r=photoRegion();
+  const cx=r.x+r.w/2+S.room.ox*r.w,cy=r.y+r.h/2+S.room.oy*r.h;
+  S.room.zoom=z;S.room.ox=(at.x+(cx-at.x)*k-r.x-r.w/2)/r.w;S.room.oy=(at.y+(cy-at.y)*k-r.y-r.h/2)/r.h;
+  const l=roomLimits();S.room.ox=clamp(S.room.ox,-l.x,l.x);S.room.oy=clamp(S.room.oy,-l.y,l.y);
+  const v=Math.round(z*100);$("zoom").value=v;$("zoomV").textContent=v+"%";render();}
+function pinchInfo(e){const a=e.touches[0],b=e.touches[1],r=cv.getBoundingClientRect();
+  return{d:Math.hypot(a.clientX-b.clientX,a.clientY-b.clientY),
+    mid:{x:((a.clientX+b.clientX)/2-r.left)/r.width*W,y:((a.clientY+b.clientY)/2-r.top)/r.height*H}};}
+function pMove(e){if(!drag)return;e.preventDefault();
+  if(drag.type==="pinch"){if(e.touches&&e.touches.length===2){const q=pinchInfo(e);zoomRoom(drag.zoom*q.d/drag.d,q.mid);}return;}
+  const p=toCanvas(e),dx=(p.x-drag.p.x)/W,dy=(p.y-drag.p.y)/H;drag.p=p;
+  if(drag.type==="room"){const l=roomLimits(),o=S.room;
+    o.ox=clamp(o.ox+dx*W/l.r.w,Math.min(-l.x,o.ox),Math.max(l.x,o.ox));
+    o.oy=clamp(o.oy+dy*H/l.r.h,Math.min(-l.y,o.oy),Math.max(l.y,o.oy));render();return;}
   drag.ref.x=clamp(drag.ref.x+dx,0,1);drag.ref.y=clamp(drag.ref.y+dy,0,1);render();}
 function pUp(){drag=null;}
 cv.addEventListener("mousedown",pDown);cv.addEventListener("touchstart",pDown,{passive:false});
@@ -1868,11 +1906,13 @@ function refreshGallery(){document.querySelectorAll("#gal .swatch").forEach(sw=>
 
 // people
 on("addChar","click",()=>$("charFile").click());
-on("charFile","change",e=>loadImg(e,img=>{S.people.push({img,x:0.7,y:0.7,scale:0.9,flip:false,name:"人物"+(S.people.reduce((m,p)=>Math.max(m,+p.name.slice(2)||0),0)+1)});buildCharList();render();}));
-function loadImg(e,cb){const f=e.target.files[0];if(!f)return;const img=new Image();img.onload=()=>cb(img);img.onerror=()=>alert("画像を読み込めなかった。別の画像で試してね。");img.src=URL.createObjectURL(f);e.target.value="";}
+on("charFile","change",e=>loadImg(e,addPerson));
+function addPerson(img){S.people.push({img,x:0.7,y:0.7,scale:0.9,flip:false,name:"人物"+(S.people.reduce((m,p)=>Math.max(m,+p.name.slice(2)||0),0)+1)});buildCharList();render();}
+function loadImg(e,cb){const f=e.target.files[0];if(!f)return;const img=new Image();img._blob=f;img.onload=()=>cb(img);img.onerror=()=>alert("画像を読み込めなかった。別の画像で試してね。");img.src=URL.createObjectURL(f);e.target.value="";}
 // room image (this wiring was missing in v0.3 → fixed)
 on("roomBtn","click",()=>$("roomFile").click());
-on("roomFile","change",e=>loadImg(e,img=>{S.room.img=img;S.room.zoom=1;S.room.ox=0;S.room.oy=0;$("zoom").value=100;$("zoomV").textContent="100%";render();}));
+on("roomFile","change",e=>loadImg(e,setRoom));
+function setRoom(img){S.room.img=img;S.room.zoom=1;S.room.ox=0;S.room.oy=0;$("zoom").value=100;$("zoomV").textContent="100%";render();}
 function buildCharList(){const list=$("charList");list.innerHTML="";S.people.forEach((c,i)=>{
   const card=document.createElement("div");card.className="charcard";
   card.innerHTML=`<div class="top"><img class="thumb" src="${c.img.src}"><div class="nm">${c.name}</div>
@@ -2408,7 +2448,7 @@ function pvOpen(){
 on("pvBtn","click",pvOpen);on("miniPv","click",pvOpen);
 
 on("dl","click",()=>{drag=null;exporting=true;render();const a=document.createElement("a");a.download=`thumb_${Date.now()}.png`;a.href=cv.toDataURL("image/png");a.click();exporting=false;render();});
-on("reset","click",()=>{if(confirm("最初からやり直す？（画像と設定が消えるよ）"))location.reload();});
+on("reset","click",()=>{if(confirm("最初からやり直す？（作りかけは消えるよ。「いつもの」は残る）"))resetAll();});
 
 // init
 S.text.blocks=LAYOUTS["中央ひとつ"]();selId=S.text.blocks[0].id;
@@ -2427,6 +2467,133 @@ function shuffleLook(){const names=Object.keys(PRESETS);
     S.frame.c1=cb[1];S.frame.c2=cb[2];$("fc1").value=cb[1];$("fc2").value=cb[2];refreshGallery();render();}}
 on("sfl1","click",shuffleLook);on("sfl2","click",shuffleLook);
 on("toCustom","click",()=>document.body.classList.remove("easy"));
+
+/* ================= 続きから・戻る・貼り付け・直接操作・いつもの ================= */
+
+/* ---- 保存場所 (このブラウザの中だけ) ---- */
+const dbReady=new Promise(res=>{try{const q=indexedDB.open("heyasamune",1);
+  q.onupgradeneeded=()=>q.result.createObjectStore("kv");
+  q.onsuccess=()=>res(q.result);q.onerror=()=>res(null);}catch(e){res(null);}});
+async function dbDo(mode,fn){const db=await dbReady;if(!db)throw new Error("no db");
+  return new Promise((res,rej)=>{const tx=db.transaction("kv",mode),r=fn(tx.objectStore("kv"));
+    tx.oncomplete=()=>res(r&&r.result);tx.onerror=tx.onabort=()=>rej(tx.error);});}
+const dbGet=k=>dbDo("readonly",s=>s.get(k)),dbSet=(k,v)=>dbDo("readwrite",s=>s.put(v,k)),
+  dbDel=k=>dbDo("readwrite",s=>s.delete(k)),dbKeys=()=>dbDo("readonly",s=>s.getAllKeys());
+
+/* ---- 状態の写し取り ---- */
+const IMGS=new Map();
+function imgId(img){if(!img)return null;
+  if(!img._id){img._id=Date.now().toString(36)+Math.random().toString(36).slice(2,8);}
+  IMGS.set(img._id,img);return img._id;}
+const clean=o=>JSON.parse(JSON.stringify(o,(k,v)=>(k==="img"||k.startsWith("_"))?undefined:v));
+function snapshot(){return JSON.stringify({room:clean(S.room),roomImg:imgId(S.room.img),scrim:S.scrim,frame:S.frame,bg:S.bg,
+  blocks:clean(S.text.blocks),people:S.people.map(p=>Object.assign(clean(p),{imgId:imgId(p.img)}))});}
+function syncAll(){
+  syncUI();
+  [["zoom",S.room.zoom],["edgeBlur",S.room.edgeBlur],["bri",S.room.bri],["con",S.room.con],["sat",S.room.sat],["warm",S.room.warm],
+   ["margin",S.room.margin],["fadeAmt",S.room.fadeAmt]].forEach(([id,v])=>{const el=$(id),l=$(id+"V");
+    if(el)el.value=Math.round(v*100);if(l)l.textContent=Math.round(v*100)+"%";});
+  if($("bgAng"))$("bgAng").value=S.bg.ang;if($("bgAngV"))$("bgAngV").textContent=S.bg.ang+"°";
+  const fs=$("fadeSeg");if(fs)fs.querySelectorAll("button").forEach(b=>b.classList.toggle("on",b.dataset.v===S.room.fade));
+  buildBlockTabs();renderEditor();buildCharList();refreshGallery();render();}
+function bumpUid(){S.text.blocks.forEach(b=>{uid=Math.max(uid,+String(b.id).slice(1)||0);});}
+function restore(json){const d=JSON.parse(json);
+  Object.assign(S.room,d.room);S.room.img=d.roomImg?IMGS.get(d.roomImg)||null:null;
+  Object.assign(S.scrim,d.scrim);Object.assign(S.frame,d.frame);Object.assign(S.bg,d.bg);
+  S.text.blocks=d.blocks;bumpUid();
+  S.people=d.people.map(p=>{const o=Object.assign({},p,{img:IMGS.get(p.imgId)});delete o.imgId;return o;}).filter(p=>p.img);
+  if(!S.text.blocks.some(b=>b.id===selId))selId=S.text.blocks.length?S.text.blocks[0].id:null;
+  syncAll();}
+
+/* ---- 戻る・進む と 自動保存 ---- */
+let hist=[snapshot()],hpos=0,commitTimer=0,noSave=false,saving=Promise.resolve();
+const storedImgs=new Set();
+function histButtons(){$("undoBtn").disabled=hpos<=0;$("redoBtn").disabled=hpos>=hist.length-1;}
+function commit(){clearTimeout(commitTimer);commitTimer=0;
+  const s=snapshot();if(s===hist[hpos])return;
+  hist.length=hpos+1;hist.push(s);if(hist.length>60)hist.shift();hpos=hist.length-1;histButtons();autosave();}
+window.onRendered=function(){clearTimeout(commitTimer);
+  commitTimer=setTimeout(()=>{if(drag){window.onRendered();return;}commit();},400);};
+function autosave(){if(noSave)return;const s=hist[hpos];
+  saving=saving.then(async()=>{if(noSave)return;
+    const d=JSON.parse(s),ids=[d.roomImg,...d.people.map(p=>p.imgId)].filter(Boolean);
+    for(const id of ids){const img=IMGS.get(id);if(!storedImgs.has(id)&&img&&img._blob){await dbSet("img:"+id,img._blob);storedImgs.add(id);}}
+    await dbSet("work",{state:s,easy:document.body.classList.contains("easy"),time:Date.now()});
+    for(const k of await dbKeys())if(String(k).startsWith("img:")&&!ids.includes(k.slice(4))){await dbDel(k);storedImgs.delete(k.slice(4));}
+  }).catch(()=>{});}
+function step_(dir){if(commitTimer)commit();const n=hpos+dir;if(n<0||n>=hist.length)return;
+  hpos=n;restore(hist[hpos]);histButtons();autosave();}
+on("undoBtn","click",()=>step_(-1));on("redoBtn","click",()=>step_(1));
+addEventListener("keydown",e=>{if(!(e.ctrlKey||e.metaKey))return;
+  const t=e.target;if(t&&t.tagName==="INPUT"&&t.type==="text")return;
+  const k=e.key.toLowerCase();
+  if(k==="z"){e.preventDefault();step_(e.shiftKey?1:-1);}else if(k==="y"){e.preventDefault();step_(1);}});
+addEventListener("visibilitychange",()=>{if(document.visibilityState==="hidden"&&commitTimer)commit();});
+histButtons();
+
+function blobImg(blob){return new Promise((res,rej)=>{const img=new Image();img.onload=()=>res(img);img.onerror=rej;img._blob=blob;img.src=URL.createObjectURL(blob);});}
+async function resumeWork(w){
+  const d=JSON.parse(w.state);
+  for(const id of [d.roomImg,...d.people.map(p=>p.imgId)].filter(Boolean)){
+    try{const blob=await dbGet("img:"+id);if(!blob)continue;const img=await blobImg(blob);img._id=id;IMGS.set(id,img);storedImgs.add(id);}catch(e){}}
+  restore(w.state);clearTimeout(commitTimer);commitTimer=0;
+  hist=[snapshot()];hpos=0;histButtons();}
+dbGet("work").then(w=>{const ov=$("modeOv");if(!w||!ov)return;
+  const b=document.createElement("button");b.className="mBtn";b.id="mResume";
+  b.innerHTML="<b>つづきから</b><span>前に作っていたサムネを開く</span>";
+  b.onclick=async()=>{b.disabled=true;await resumeWork(w);document.body.classList.toggle("easy",!!w.easy);ov.remove();};
+  ov.querySelector(".mTitle").after(b);
+  $("mEasy").classList.add("ghost");}).catch(()=>{});
+async function resetAll(){noSave=true;clearTimeout(commitTimer);
+  try{await saving;await dbDel("work");for(const k of await dbKeys())if(String(k).startsWith("img:"))await dbDel(k);}catch(e){}
+  location.reload();}
+
+/* ---- ドラッグ＆ドロップ / Ctrl+V ---- */
+async function takeImage(file){
+  if(!file||!/^image\//.test(file.type))return;
+  let img;try{img=await blobImg(file);}catch(e){alert("画像を読み込めなかった。別の画像で試してね。");return;}
+  const ov=$("modeOv");if(ov)ov.remove();
+  const toPeople=!document.body.classList.contains("easy")&&document.querySelector('.pane[data-p="people"]').classList.contains("on");
+  if(toPeople){addPerson(img);}else{setRoom(img);}}
+addEventListener("dragover",e=>{if([...e.dataTransfer.types].includes("Files")){e.preventDefault();document.body.classList.add("dropping");}});
+addEventListener("dragleave",e=>{if(!e.relatedTarget)document.body.classList.remove("dropping");});
+addEventListener("drop",e=>{document.body.classList.remove("dropping");const f=[...e.dataTransfer.files];if(!f.length)return;
+  e.preventDefault();takeImage(f.find(x=>/^image\//.test(x.type)));});
+addEventListener("paste",e=>{const it=[...(e.clipboardData?e.clipboardData.items:[])].find(x=>x.kind==="file"&&/^image\//.test(x.type));
+  if(!it)return;e.preventDefault();takeImage(it.getAsFile());});
+
+/* ---- ホイールで写真を拡大 ---- */
+cv.addEventListener("wheel",e=>{if(!S.room.img)return;e.preventDefault();
+  zoomRoom(S.room.zoom*(e.deltaY<0?1.06:1/1.06),toCanvas(e));},{passive:false});
+
+/* ---- いつものデザイン ---- */
+let designs=[];
+function designData(){return JSON.parse(JSON.stringify({scrim:S.scrim,frame:S.frame,bg:S.bg,blocks:clean(S.text.blocks),
+  room:(({img,zoom,ox,oy,...rest})=>rest)(S.room)}));}
+function applyDesign(d){const x=JSON.parse(JSON.stringify(d));
+  Object.assign(S.scrim,x.scrim);Object.assign(S.frame,x.frame);Object.assign(S.bg,x.bg);Object.assign(S.room,x.room);
+  S.text.blocks=x.blocks.map(b=>Object.assign(b,{id:nid()}));selId=null;syncAll();}
+function buildMine(){document.querySelectorAll(".mine").forEach(root=>{
+  root.innerHTML='<div class="gcat">いつもの</div>';
+  const g=document.createElement("div");g.className="gal";
+  designs.forEach((d,i)=>{const sw=document.createElement("div");sw.className="swatch";sw.title="このデザインを使う";
+    const im=document.createElement("img");im.src=d.thumb;sw.appendChild(im);
+    const x=document.createElement("button");x.className="mineX";x.textContent="×";x.title="削除";
+    x.onclick=async ev=>{ev.stopPropagation();if(!confirm("このデザインを削除する？"))return;
+      const next=designs.filter((_,j)=>j!==i);if(await saveDesigns(next))buildMine();};
+    sw.appendChild(x);sw.onclick=()=>applyDesign(d.data);g.appendChild(sw);});
+  const add=document.createElement("button");add.className="mineAdd";add.innerHTML="＋<span>今のを保存</span>";
+  add.title="枠・色・文字の置き方を保存して、次の写真でも使えるようにする";
+  add.onclick=addDesign;g.appendChild(add);root.appendChild(g);});}
+async function saveDesigns(next){try{await dbSet("designs",next);designs=next;return true;}
+  catch(e){alert("このブラウザでは保存できなかったよ。");return false;}}
+async function addDesign(){
+  if(designs.length>=24){alert("保存は24個まで。いらないものを消してね。");return;}
+  const keep=selId;selId=null;exporting=true;render();
+  const t=document.createElement("canvas");t.width=320;t.height=180;t.getContext("2d").drawImage(cv,0,0,320,180);
+  exporting=false;selId=keep;render();
+  if(await saveDesigns([{thumb:t.toDataURL("image/jpeg",0.8),data:designData()},...designs]))buildMine();}
+dbGet("designs").then(d=>{designs=d||[];buildMine();}).catch(()=>buildMine());
 </script>
 </body>
 </html>

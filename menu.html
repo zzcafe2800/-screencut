@@ -156,10 +156,13 @@
 .cre-btn.link:hover{ background:transparent; color:#2c3e50; }
 .cre-x{ background:#fff; border:1px solid #e2eaee; }
 .cre-nav{ border-top:1px solid #cfdce4; }
+.homeBtn{display:inline-flex;align-items:center;justify-content:center;width:34px;height:34px;border-radius:9px;background:#4b5568;border:1px solid #3a4252;color:#fff;flex-shrink:0;margin-right:9px;vertical-align:middle;font-style:normal}
+.homeBtn:hover{background:#5a6579}
+.homeBtn svg{width:18px;height:18px}
 </style>
 <div id="creKunOverlay" class="crekun-overlay">
   <div class="cre-head">
-    <span class="cre-title">クリエ<span class="dot">くん</span></span>
+    <a class="homeBtn" href="index.html" title="ホームに戻る" aria-label="ホームに戻る"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l9-7 9 7"/><path d="M5 10v9a1 1 0 001 1h12a1 1 0 001-1v-9"/><path d="M9 20v-6h6v6"/></svg></a><span class="cre-title">クリエ<span class="dot">くん</span></span>
     <span class="cre-sub">メニュー表メイカー</span>
     <button class="cre-close" id="creClose" type="button" aria-label="閉じる">×</button>
   </div>

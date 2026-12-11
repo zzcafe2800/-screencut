@@ -422,6 +422,10 @@
   .decoc{width:44px;height:44px;border:1px solid var(--line);border-radius:10px;background:#fff;font-size:23px;cursor:pointer;padding:0;line-height:1}
   .decoc.on{border-color:var(--blue);box-shadow:0 0 0 2px var(--accent-soft)}
   .ver{display:inline-block;margin-left:8px;padding:2px 9px;border-radius:999px;background:var(--blue);color:#fff;font-family:var(--sans);font-style:normal;font-size:11px;font-weight:700;letter-spacing:.06em;vertical-align:middle;white-space:nowrap}
+.homeBtn{display:inline-flex;align-items:center;justify-content:center;width:34px;height:34px;border-radius:9px;background:#4b5568;border:1px solid #3a4252;color:#fff;flex-shrink:0;margin-right:9px;vertical-align:middle;font-style:normal}
+.homeBtn:hover{background:#5a6579}
+.homeBtn svg{width:18px;height:18px}
+.homeFix{position:absolute;left:14px;top:14px;z-index:3}
 </style>
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Zen+Maru+Gothic:wght@900&family=Mochiy+Pop+One&family=Hachi+Maru+Pop&family=Yomogi&family=Yusei+Magic&family=Klee+One:wght@600&family=Kaisei+Decol:wght@700&family=Shippori+Mincho:wght@800&family=Dela+Gothic+One&family=Reggae+One&family=DotGothic16&family=Pacifico&display=swap" rel="stylesheet">
@@ -431,14 +435,14 @@
 <div class="stage">
   <div class="canvas-wrap">
     <canvas id="c" width="1920" height="1080"></canvas>
-    <div class="hint"><span>✋ ドラッグで移動</span><span>🔍 ホイールで大きさ</span><span>📋 Ctrl+V で貼る</span><span>↶ Ctrl+Z で戻る</span></div>
+    <div class="hint"><span>ドラッグで移動</span><span>ホイールで大きさ</span><span>Ctrl+V で貼る</span><span>Ctrl+Z で戻る</span></div>
   </div>
   <div class="histBtns">
     <button id="undoBtn" title="戻る (Ctrl+Z)">↶</button><button id="redoBtn" title="進む (Ctrl+Y)">↷</button>
   </div>
   <div class="topBtns">
-    <button id="pvBtn" class="pvbtn" title="ゲーム内でどう見えるか">👁 プレビュー</button>
-    <button id="saveTop" class="pvbtn save" title="PNG 1920×1080">⬇ 保存</button>
+    <button id="pvBtn" class="pvbtn" title="ゲーム内でどう見えるか">プレビュー</button>
+    <button id="saveTop" class="pvbtn save" title="PNG 1920×1080">保存</button>
   </div>
 </div>
 <div class="miniPv" id="miniPv" title="クリックでフルプレビュー">
@@ -448,12 +452,11 @@
 
 <div class="panel">
   <div class="brand">
-    <div class="bLogo">部屋サムネ<span class="dot">くん</span><span class="ver">ver 2.0</span></div>
+    <div class="bLogo"><span class="dot">くん</span><span class="ver">ver 2.0</span></div>
     <div class="bSub">room thumbnail atelier</div>
   </div>
   <div class="tabs" id="tabs">
-    <button class="tab on" data-t="design"><svg viewBox="0 0 24 24"><path d="M4 20L15 9"/><path d="M14 4v3M19 6l-2 2M20 11h-3M9 6l2 2"/></svg><span>デザイン</span></button>
-    <button class="tab" data-t="room"><svg viewBox="0 0 24 24"><path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/><path d="M10 20v-6h4v6"/></svg><span>部屋</span></button>
+    <button class="tab on" data-t="room"><svg viewBox="0 0 24 24"><path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/><path d="M10 20v-6h4v6"/></svg><span>部屋</span></button>
     <button class="tab" data-t="frame"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><rect x="7" y="8" width="10" height="8"/></svg><span>枠</span></button>
     <button class="tab" data-t="text"><svg viewBox="0 0 24 24"><path d="M5 6V4h14v2"/><path d="M12 4v16"/><path d="M9 20h6"/></svg><span>文字</span></button>
     <button class="tab" data-t="people"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.5 3.6-7 8-7s8 2.5 8 7"/></svg><span>人物</span></button>
@@ -463,23 +466,19 @@
 
     <!-- EASY (おまかせ) -->
     <div class="pane" data-p="easy">
-      <div class="row"><button class="btn primary full" id="easyImg">📷 写真をえらぶ</button></div>
+      <div class="row"><button class="btn primary full" id="easyImg">写真をえらぶ</button></div>
       <div class="mine"></div>
       <div class="tpl" style="margin-bottom:14px"></div>
       <div id="easyPresets"></div>
       <hr>
-      <div class="row"><button class="btn full" id="sfl1">🎲 シャッフル</button></div>
-      <div class="row"><button class="btn full" id="toCustom">🔧 細かく調整</button></div>
-      <div class="row"><button class="btn ghost full" id="easyDl" title="PNG 1920×1080">⬇ 保存</button></div>
+      <div class="row"><button class="btn full" id="sfl1">シャッフル</button></div>
+      <div class="row"><button class="btn full" id="toCustom">細かく調整</button></div>
+      <div class="row"><button class="btn ghost full" id="easyDl" title="PNG 1920×1080">保存</button></div>
     </div>
 
     <!-- ROOM -->
-    <div class="pane on" data-p="design">
-      <div class="row"><button class="btn primary full" id="tplImg">📷 写真をえらぶ</button></div>
-      <div class="tpl"></div>
-    </div>
-    <div class="pane" data-p="room">
-      <div class="row"><button class="btn primary full" id="roomBtn">📷 写真をえらぶ</button>
+    <div class="pane on" data-p="room">
+      <div class="row"><button class="btn primary full" id="roomBtn">写真をえらぶ</button>
         <input type="file" id="roomFile" accept="image/*" class="hidden"></div>
       <div class="row"><label title="四角以外は窓の形になって、まわりに下地の色が出る">形</label>
         <div class="seg" id="shapeSeg">
@@ -489,7 +488,7 @@
       <div class="row"><label>まわりぼかし <span class="val" id="edgeBlurV">0%</span></label><input type="range" id="edgeBlur" min="0" max="100" value="0"></div>
 
       <div class="fold open" id="foldScrim">
-        <button class="foldhead">🌙 暗がり <span class="arr">▸</span></button>
+        <button class="foldhead">暗がり <span class="arr">▸</span></button>
         <div class="foldbody">
           <div class="row" style="margin-top:10px">
             <div class="seg" id="scrimSeg">
@@ -501,7 +500,7 @@
       </div>
 
       <div class="fold" id="foldPat">
-        <button class="foldhead">🔷 模様 <span class="arr">▸</span></button>
+        <button class="foldhead">模様 <span class="arr">▸</span></button>
         <div class="foldbody">
           <div class="row" style="margin-top:10px"><div class="chips" id="patChips"></div></div>
           <div class="row"><label>場所</label><div class="seg" id="patAreaSeg">
@@ -513,7 +512,7 @@
         </div>
       </div>
       <div class="fold" id="foldColor">
-        <button class="foldhead">🎨 色味 <span class="arr">▸</span></button>
+        <button class="foldhead">色味 <span class="arr">▸</span></button>
         <div class="foldbody">
           <div class="row" style="margin-top:10px"><div class="chips" id="filterChips"></div></div>
           <div class="row"><label>明るさ <span class="val" id="briV">100%</span></label><input type="range" id="bri" min="40" max="170" value="100"></div>
@@ -542,7 +541,7 @@
     <!-- FRAME -->
     <div class="pane" data-p="frame">
       <div class="fold" id="foldDeco">
-        <button class="foldhead">🎀 かざり <span class="arr">▸</span></button>
+        <button class="foldhead">かざり <span class="arr">▸</span></button>
         <div class="foldbody">
           <div class="row" style="margin-top:10px"><div class="chips" id="decoChips"></div></div>
           <div class="row"><div class="seg" id="decoPosSeg"><button data-v="all" class="on">四すみ</button><button data-v="diag">ななめ2か所</button></div></div>
@@ -570,7 +569,7 @@
     <!-- TEXT (multi-block) -->
     <div class="pane" data-p="text">
       <div class="fold" style="margin-bottom:12px">
-        <button class="foldhead">📐 並べ方の見本 <span class="arr">▸</span></button>
+        <button class="foldhead">並べ方の見本 <span class="arr">▸</span></button>
         <div class="foldbody"><div class="gal g2c" id="layoutChips" style="margin-top:10px"></div></div>
       </div>
       <div class="blocktabs" id="blockTabs"></div>
@@ -589,7 +588,7 @@
       <div class="mine"></div>
       <div class="row"><div id="presets"></div></div>
       <div class="fold" id="foldBg">
-        <button class="foldhead">🖌 下地の色 <span class="arr">▸</span></button>
+        <button class="foldhead">下地の色 <span class="arr">▸</span></button>
         <div class="foldbody">
           <div class="row" style="margin-top:10px"><label>種類</label>
             <div class="seg" id="bgTypeSeg"><button data-v="solid" class="on">べた</button><button data-v="grad">グラデ</button></div></div>
@@ -602,8 +601,8 @@
         </div>
       </div>
       <hr>
-      <div class="row"><button class="btn full" id="sfl2">🎲 シャッフル</button></div>
-      <div class="row"><button class="btn primary full" id="dl" title="PNG 1920×1080">⬇ 保存</button></div>
+      <div class="row"><button class="btn full" id="sfl2">シャッフル</button></div>
+      <div class="row"><button class="btn primary full" id="dl" title="PNG 1920×1080">保存</button></div>
       <div class="row"><button class="btn ghost full" id="reset">最初からやり直す</button></div>
     </div>
 
@@ -612,7 +611,7 @@
 
 <div class="modeOv" id="modeOv">
   <div class="modeCard">
-    <div class="mTitle">部屋サムネ<span class="dot">くん</span><span class="ver">ver 2.0</span></div>
+    <a class="homeBtn homeFix" href="index.html" title="ホームに戻る" aria-label="ホームに戻る"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l9-7 9 7"/><path d="M5 10v9a1 1 0 001 1h12a1 1 0 001-1v-9"/><path d="M9 20v-6h6v6"/></svg></a><div class="mTitle">部屋サムネ<span class="dot">くん</span><span class="ver">ver 2.0</span></div>
     <button class="mBtn" id="mCustom"><b>カスタム</b><span>枠・文字・模様まで じぶんで細かく</span></button>
     <button class="mBtn ghost" id="mEasy"><b>おまかせ</b><span>写真をえらんで、雰囲気をタップするだけ</span></button>
   </div>
@@ -637,7 +636,7 @@ let selId=null,exporting=false;
 
 /* ---------- frame catalog ---------- */
 const FRAME_GROUPS=[
-  {cat:"✨ 新作", items:["polaroid","pcWindow","viewfinder","gingham","airmail","flowerRing","heartRing","starRing","leafRing","pearl","lights"]},
+  {cat:"新作", items:["polaroid","pcWindow","viewfinder","gingham","airmail","flowerRing","heartRing","starRing","leafRing","pearl","lights"]},
   {cat:"特上プレミアム", items:["museumFrame","artDeco","royalOrnate","auroraGlass","neonTube","silkRibbon","herbarium","celestialWreath","mizuhiki"]},
   {cat:"きゅんかわ", items:["candy","ribbonBow","heartGarland","lacePaper","fluffyCloud","strawberryMilk","usamimi","angelHalo"]},
   {cat:"おちつき", items:["sashiko","teaStain","candleGlow","woodFrame","knitYarn","bookNook","moonGrass","tornKraft"]},
@@ -765,18 +764,48 @@ const NEWFRAMES={
       [0.25,0.5,0.75].forEach((q,j)=>{const px=a+seg*q,py=y+m*1.3*2*q*(1-q)+s*1.2,col=cols[(i*3+j+row)%4];
         x.save();x.shadowColor=col;x.shadowBlur=s*2.4;x.fillStyle=col;x.beginPath();x.ellipse(px,py,s*0.62,s,0,0,7);x.fill();x.fill();x.restore();});}});}
 };
-const DECOS=[["none","なし"],["🎀","りぼん"],["🌸","さくら"],["⭐","ほし"],["✨","きらきら"],["🌙","つき"],["❤️","ハート"],["🐾","にくきゅう"],["🍓","いちご"],["🧸","くま"],["☕","コーヒー"],["🌿","はっぱ"],["🦋","ちょう"],["🎵","おんぷ"],["💎","ほうせき"],["🍀","クローバー"]];
-function drawDeco(x,r){const d=S.frame.deco;if(!d||d==="none")return;
+const DECOS=[["none","なし"],["ribbon","りぼん"],["sakura","さくら"],["star","ほし"],["sparkle","きらきら"],["moon","つき"],["heart","ハート"],["paw","にくきゅう"],["leaf","はっぱ"],["note","おんぷ"],["gem","ほうせき"],["clover","クローバー"]];
+const DECO_OLD={"🎀":"ribbon","🌸":"sakura","⭐":"star","✨":"sparkle","🌙":"moon","❤️":"heart","🐾":"paw","🌿":"leaf","🎵":"note","💎":"gem","🍀":"clover"};
+const decoKey=v=>DECO_OLD[v]||(DECOS.some(d=>d[0]===v)?v:"none");
+const DECO_COLOR={ribbon:"#ee8fae",sakura:"#ffc4d8",star:"#ffd766",sparkle:"#fff3b8",moon:"#ffe28c",heart:"#f2708c",paw:"#c49a7c",leaf:"#8dbb7c",note:"#8ca9e6",gem:"#8ed6ea",clover:"#7dbd8a"};
+function decoParts(k){const P=[],add=f=>{const p=new Path2D();f(p);P.push(p);};
+  const heart=(p,x,y,s)=>{p.moveTo(x,y+s*0.8);p.bezierCurveTo(x-s*1.5,y-s*0.2,x-s*0.7,y-s*1.3,x,y-s*0.45);p.bezierCurveTo(x+s*0.7,y-s*1.3,x+s*1.5,y-s*0.2,x,y+s*0.8);p.closePath();};
+  if(k==="heart")add(p=>heart(p,0,3,40));
+  else if(k==="star")add(p=>{for(let i=0;i<10;i++){const a=-Math.PI/2+i*Math.PI/5,r=i%2?22:48;p[i?"lineTo":"moveTo"](Math.cos(a)*r,Math.sin(a)*r);}p.closePath();});
+  else if(k==="sparkle")add(p=>{p.moveTo(0,-50);p.quadraticCurveTo(6,-6,50,0);p.quadraticCurveTo(6,6,0,50);p.quadraticCurveTo(-6,6,-50,0);p.quadraticCurveTo(-6,-6,0,-50);p.closePath();});
+  else if(k==="moon")add(p=>{p.arc(0,0,44,Math.PI*0.32,Math.PI*1.68);p.bezierCurveTo(-8,-20,-8,20,23.6,37.1);p.closePath();});
+  else if(k==="sakura")for(let i=0;i<5;i++)add(p=>{const a=i*Math.PI*2/5,c=Math.cos(a),s=Math.sin(a),q=(x,y)=>[x*c-y*s,x*s+y*c];
+    p.moveTo(0,0);p.bezierCurveTo(...q(-30,-16),...q(-24,-46),...q(-9,-49));p.lineTo(...q(0,-40));p.lineTo(...q(9,-49));p.bezierCurveTo(...q(24,-46),...q(30,-16),0,0);p.closePath();});
+  else if(k==="clover")for(let i=0;i<4;i++)add(p=>{const a=i*Math.PI/2+Math.PI/4,c=Math.cos(a),s=Math.sin(a),q=(x,y)=>[x*c-y*s,x*s+y*c];
+    p.moveTo(0,0);p.bezierCurveTo(...q(-38,-20),...q(-24,-56),...q(0,-38));p.bezierCurveTo(...q(24,-56),...q(38,-20),0,0);p.closePath();});
+  else if(k==="paw"){add(p=>{p.moveTo(0,0);p.bezierCurveTo(26,0,40,42,18,42);p.bezierCurveTo(8,42,8,36,0,36);p.bezierCurveTo(-8,36,-8,42,-18,42);p.bezierCurveTo(-40,42,-26,0,0,0);p.closePath();});
+    [[-34,-5,10,14,-0.4],[-13,-27,11,15,-0.12],[13,-27,11,15,0.12],[34,-5,10,14,0.4]].forEach(([x,y,rx,ry,t])=>add(p=>p.ellipse(x,y,rx,ry,t,0,7)));}
+  else if(k==="ribbon"){add(p=>{p.moveTo(-4,4);p.lineTo(-28,42);p.lineTo(-18,36);p.lineTo(-10,45);p.lineTo(4,8);p.closePath();});
+    add(p=>{p.moveTo(4,4);p.lineTo(28,42);p.lineTo(18,36);p.lineTo(10,45);p.lineTo(-4,8);p.closePath();});
+    add(p=>{p.moveTo(0,0);p.bezierCurveTo(-20,-30,-52,-30,-48,-4);p.bezierCurveTo(-46,22,-20,18,0,0);p.closePath();});
+    add(p=>{p.moveTo(0,0);p.bezierCurveTo(20,-30,52,-30,48,-4);p.bezierCurveTo(46,22,20,18,0,0);p.closePath();});
+    add(p=>p.ellipse(0,0,11,12,0,0,7));}
+  else if(k==="leaf"){const one=(x,y,t,l)=>add(p=>{const c=Math.cos(t),s=Math.sin(t),q=(a,b)=>[x+a*c-b*s,y+a*s+b*c];
+      p.moveTo(...q(0,0));p.quadraticCurveTo(...q(l*0.45,-l*0.42),...q(l,0));p.quadraticCurveTo(...q(l*0.45,l*0.42),...q(0,0));p.closePath();});
+    one(-10,28,-1.35,70);one(-8,30,-0.35,56);one(-12,30,-2.5,48);}
+  else if(k==="note"){add(p=>p.ellipse(-24,30,16,12,-0.35,0,7));add(p=>p.ellipse(25,20,16,12,-0.35,0,7));
+    add(p=>{p.moveTo(-14,30);p.lineTo(-14,-30);p.lineTo(41,-44);p.lineTo(41,20);p.lineTo(34,20);p.lineTo(34,-24);p.lineTo(-7,-13);p.lineTo(-7,30);p.closePath();});}
+  else if(k==="gem"){add(p=>{p.moveTo(-26,-34);p.lineTo(26,-34);p.lineTo(46,-10);p.lineTo(0,44);p.lineTo(-46,-10);p.closePath();});}
+  return P;}
+function decoShape(g,k,s){const parts=decoParts(k);g.save();g.scale(s/100,s/100);g.lineJoin="round";
+  g.save();g.shadowColor="rgba(0,0,0,.28)";g.shadowBlur=s*0.1;g.shadowOffsetY=s*0.04;g.strokeStyle="#fff";g.lineWidth=11;parts.forEach(p=>g.stroke(p));g.restore();
+  g.strokeStyle="#fff";g.lineWidth=11;parts.forEach(p=>g.stroke(p));
+  g.fillStyle=DECO_COLOR[k]||"#fff";parts.forEach(p=>g.fill(p));
+  g.strokeStyle="rgba(255,255,255,.75)";g.lineWidth=2.5;
+  if(k==="gem"){g.beginPath();g.moveTo(-46,-10);g.lineTo(46,-10);g.moveTo(-26,-34);g.lineTo(-14,-10);g.lineTo(0,44);g.lineTo(14,-10);g.lineTo(26,-34);g.stroke();}
+  else if(k==="sakura"){g.fillStyle="#ef7fa3";g.beginPath();g.arc(0,0,7,0,7);g.fill();}
+  g.restore();}
+function drawDeco(x,r){const d=decoKey(S.frame.deco);if(d==="none")return;
   const s=Math.min(r.w,r.h)*0.11*(S.frame.decoSize||1),m=s*0.75;
-  let at=[[r.x+m,r.y+m,-0.25,1],[r.x+r.w-m,r.y+m,0.25,1],[r.x+m,r.y+r.h-m,0.2,1],[r.x+r.w-m,r.y+r.h-m,-0.2,1]];
+  let at=[[r.x+m,r.y+m,-0.25],[r.x+r.w-m,r.y+m,0.25],[r.x+m,r.y+r.h-m,0.2],[r.x+r.w-m,r.y+r.h-m,-0.2]];
   if(S.frame.decoPos==="diag")at=[at[0],at[3]];
-  x.save();x.textAlign="center";x.textBaseline="middle";x.fillStyle="#fff";
-  x.font=`${Math.round(s)}px "Segoe UI Emoji","Apple Color Emoji","Noto Color Emoji",sans-serif`;
-  x.shadowColor="rgba(0,0,0,.25)";x.shadowBlur=s*0.12;x.shadowOffsetY=s*0.05;
-  at.forEach(([px,py,a])=>{x.save();x.translate(px,py);x.rotate(a);x.fillText(d,0,0);
-    x.globalAlpha=0.9;x.font=`${Math.round(s*0.5)}px "Segoe UI Emoji","Apple Color Emoji","Noto Color Emoji",sans-serif`;
-    x.fillText(d,(px<r.x+r.w/2?1:-1)*s*0.82,(py<r.y+r.h/2?-1:1)*s*0.12);x.restore();});
-  x.restore();}
+  at.forEach(([px,py,a])=>{x.save();x.translate(px,py);x.rotate(a);decoShape(x,d,s);x.restore();
+    x.save();x.translate(px+(px<r.x+r.w/2?1:-1)*s*0.82,py+(py<r.y+r.h/2?-1:1)*s*0.12);x.rotate(-a);decoShape(x,d,s*0.45);x.restore();});}
 let _frameC=null;
 function drawFrames(fr,th){
   const list=[S.frame.type,S.frame.type2||"none"].filter(v=>v!=="none"),a=S.frame.alpha??1;
@@ -1398,7 +1427,7 @@ function paintFrame(x,type,r,c1,c2,t,shape){
     const lw=o*4.6,lh=o*1.1,lx=r.x+r.w/2-lw/2,ly=r.y+r.h;
     x.fillStyle="rgba(255,253,246,.94)";x.fillRect(lx,ly-lh/2,lw,lh);
     x.strokeStyle=c2;x.lineWidth=w;x.strokeRect(lx,ly-lh/2,lw,lh);
-    x.fillStyle=c2;x.font=`italic ${Math.round(lh*0.55)}px Georgia,serif`;x.textAlign="center";x.textBaseline="middle";x.fillText("✿ my room ✿",lx+lw/2,ly);
+    x.fillStyle=c2;x.font=`italic ${Math.round(lh*0.55)}px Georgia,serif`;x.textAlign="center";x.textBaseline="middle";x.fillText("my room",lx+lw/2,ly);
     x.beginPath();x.moveTo(lx+o*0.5,ly+lh*0.16);x.lineTo(lx+lw-o*0.5,ly+lh*0.16);x.stroke();}
   else if(type==="celestialWreath"){const w=Math.max(1.5,t*0.09);
     x.strokeStyle=c1;x.lineWidth=w;x.strokeRect(r.x,r.y,r.w,r.h);
@@ -1823,7 +1852,7 @@ function render(){
       bg2.globalCompositeOperation="source-over";
       ctx.drawImage(bc,0,0);}}
   else{ctx.fillStyle="#cdbfae";ctx.fillRect(pr.x,pr.y,pr.w,pr.h);ctx.fillStyle="#9a8a76";
-    ctx.font="600 60px sans-serif";ctx.textAlign="center";ctx.textBaseline="middle";ctx.fillText("📷 クリックして写真を入れる",pr.x+pr.w/2,pr.y+pr.h/2);}
+    ctx.font="600 60px sans-serif";ctx.textAlign="center";ctx.textBaseline="middle";ctx.fillText("クリックして写真を入れる",pr.x+pr.w/2,pr.y+pr.h/2);}
   applyFade(pr);
   if(S.room.pat!=="none"&&S.room.patAmt>0)drawPattern(pr);
   ctx.restore();
@@ -1873,12 +1902,6 @@ function applyFade(r){if(S.room.fade==="none"||S.room.fadeAmt<=0)return;const a=
   else{g=ctx.createRadialGradient(r.x+r.w/2,r.y+r.h/2,Math.min(r.w,r.h)*(0.5-a*0.35),r.x+r.w/2,r.y+r.h/2,Math.max(r.w,r.h)*0.62);
     g.addColorStop(0,"rgba(0,0,0,0)");g.addColorStop(1,"rgba(0,0,0,1)");}
   ctx.fillStyle=g;ctx.fillRect(r.x,r.y,r.w,r.h);ctx.restore();}
-function drawChar(c){if(!c.img)return;const base=H*0.5*c.scale,ir=c.img.width/c.img.height;
-  const dh=base,dw=dh*ir,x=c.x*W,y=c.y*H;ctx.save();ctx.translate(x,y);if(c.flip)ctx.scale(-1,1);
-  if(c.edge&&c.edge!=="none"){const o=outlineImage(c,c.edge==="glow"?"#fff3b0":"#ffffff"),rx=o._r*dw/o._w,ry=o._r*dh/o._h;
-    ctx.save();if(c.edge==="glow"){ctx.shadowColor="#ffd86b";ctx.shadowBlur=34;}else{ctx.shadowColor="rgba(0,0,0,.28)";ctx.shadowBlur=18;ctx.shadowOffsetY=6;}
-    ctx.drawImage(o,-dw/2-rx,-dh/2-ry,dw+rx*2,dh+ry*2);ctx.restore();}
-  ctx.drawImage(c.img,-dw/2,-dh/2,dw,dh);ctx.restore();c._box={x:x-dw/2,y:y-dh/2,w:dw,h:dh};}
 
 /* ---------- text blocks ---------- */
 const GFONTS={g_maru:["Zen Maru Gothic",900,"まる太"],g_mochi:["Mochiy Pop One",400,"もちポップ"],g_hachi:["Hachi Maru Pop",400,"はちまる"],
@@ -1998,9 +2021,10 @@ function drawPlate(){const p=S.text.plate;if(!p||p.type==="none")return;
     g.beginPath();g.moveTo(L+s,t);g.lineTo(R+s,t);g.lineTo(R,b);g.lineTo(L,b);g.closePath();g.fill();}
   else if(p.type==="board"){const X=x0-m*1.5,Y=y0-m*1.2,Wd=w+m*3,Hd=h+m*2.4;g.fillStyle=hexA(c,0.88);g.fillRect(X,Y,Wd,Hd);
     g.shadowColor="transparent";g.strokeStyle=line;g.lineWidth=4;g.strokeRect(X+14,Y+14,Wd-28,Hd-28);g.lineWidth=1.5;g.strokeRect(X+24,Y+24,Wd-48,Hd-48);}
-  else if(p.type==="cloud"){const rx=w/2+m*1.1,ry=h/2+m*0.9,n=14;g.beginPath();
-    for(let i=0;i<n;i++){const a=i/n*Math.PI*2,px=cx+Math.cos(a)*rx,py=cy+Math.sin(a)*ry,r=Math.max(34,ry*0.42);g.moveTo(px+r,py);g.arc(px,py,r,0,7);}
-    g.moveTo(cx+rx,cy);g.ellipse(cx,cy,rx,ry,0,0,7);g.fill();}
+  else if(p.type==="cloud"){const X=x0-m*1.7,Y=y0-m*0.5,Wd=w+m*3.4,Hd=h+m*1.5,R=Math.min(Hd*0.34,Wd*0.16);
+    roundPath(g,X,Y,Wd,Hd,Math.min(Hd/2,R*1.5));
+    [[0.24,0.85],[0.49,1.3],[0.74,0.95]].forEach(([q,k])=>{const px=X+Wd*q,py=Y+R*0.2;g.moveTo(px+R*k,py);g.arc(px,py,R*k,0,Math.PI*2);});
+    g.fill();}
   else if(p.type==="paper"){g.translate(cx,cy);g.rotate(-0.025);const X=-w/2-m*1.4,Y=-h/2-m*0.7,Wd=w+m*2.8,Hd=h+m*1.4,n=9;
     g.beginPath();g.moveTo(X,Y);g.lineTo(X+Wd,Y);for(let i=1;i<=n;i++)g.lineTo(X+Wd-(i%2?16:0),Y+Hd*i/n);
     g.lineTo(X,Y+Hd);for(let i=n-1;i>=0;i--)g.lineTo(X+(i%2?16:0),Y+Hd*i/n);g.closePath();g.fill();}
@@ -2008,13 +2032,31 @@ function drawPlate(){const p=S.text.plate;if(!p||p.type==="none")return;
     g.fillStyle=hexA(c,0.45);roundPath(g,x0-m*1.5,y0-m*1.2,w+m*3,h+m*2.4,48);g.fill();g.stroke();g.stroke();}
   g.restore();}
 
-/* ================= キャラの縁取り ================= */
-function outlineImage(c,color){const key=color+c.img.src;if(c._ol&&c._olKey===key)return c._ol;
-  const k=Math.min(1,900/Math.max(c.img.width,c.img.height)),w=Math.round(c.img.width*k),h=Math.round(c.img.height*k),r=Math.max(4,Math.round(h*0.016));
-  const s=document.createElement("canvas");s.width=w;s.height=h;const sg=s.getContext("2d");sg.drawImage(c.img,0,0,w,h);sg.globalCompositeOperation="source-in";sg.fillStyle=color;sg.fillRect(0,0,w,h);
-  const o=document.createElement("canvas");o.width=w+r*2;o.height=h+r*2;const g=o.getContext("2d");
-  for(let i=0;i<24;i++){const a=i/24*Math.PI*2;g.drawImage(s,r+Math.cos(a)*r,r+Math.sin(a)*r);}
-  o._r=r;o._w=w;o._h=h;c._ol=o;c._olKey=key;return o;}
+/* ================= キャラの形と縁 ================= */
+function charCache(c,key,make){if(!c._c||Object.keys(c._c).length>8)c._c={};return c._c[key]||(c._c[key]=make());}
+function charSource(c){const crop=c.crop||"none";if(crop==="none")return c.img;const bg=c.bg||"#ffffff";
+  return charCache(c,"s"+crop+bg+c.img.src,()=>{const iw=c.img.width,ih=c.img.height,side=Math.min(iw,ih);
+    const sw=crop==="circle"?side:iw,sh=crop==="circle"?side:ih,sx=(iw-sw)/2,sy=(ih-sh)*0.2,k=Math.min(1,900/Math.max(sw,sh));
+    const o=document.createElement("canvas");o.width=Math.round(sw*k);o.height=Math.round(sh*k);const g=o.getContext("2d");
+    if(crop==="circle"){g.beginPath();g.arc(o.width/2,o.height/2,o.width/2,0,7);g.clip();}
+    else if(crop==="round"){roundPath(g,0,0,o.width,o.height,Math.min(o.width,o.height)*0.1);g.clip();}
+    g.fillStyle=bg;g.fillRect(0,0,o.width,o.height);g.drawImage(c.img,sx,sy,sw,sh,0,0,o.width,o.height);return o;});}
+function outlineImage(c,src,color,mult){return charCache(c,"o"+(c.crop||"none")+(c.bg||"")+color+mult+c.img.src,()=>{
+  const k=Math.min(1,900/Math.max(src.width,src.height)),w=Math.round(src.width*k),h=Math.round(src.height*k),r=Math.max(3,Math.round(h*0.016*mult));
+  const s=document.createElement("canvas");s.width=w;s.height=h;const sg=s.getContext("2d");sg.drawImage(src,0,0,w,h);sg.globalCompositeOperation="source-in";sg.fillStyle=color;sg.fillRect(0,0,w,h);
+  const o=document.createElement("canvas");o.width=w+r*2;o.height=h+r*2;const g=o.getContext("2d"),n=Math.max(24,Math.min(72,r*2));
+  for(const q of [1,0.5])for(let i=0;i<n;i++){const a=i/n*Math.PI*2;g.drawImage(s,r+Math.cos(a)*r*q,r+Math.sin(a)*r*q);}
+  o._r=r;o._w=w;o._h=h;return o;});}
+function drawChar(c){if(!c.img)return;const src=charSource(c),base=H*0.5*c.scale,ir=src.width/src.height;
+  const dh=base,dw=dh*ir,x=c.x*W,y=c.y*H,edge=c.edge||"none",wd=c.edgeW||1;ctx.save();ctx.translate(x,y);if(c.flip)ctx.scale(-1,1);
+  const ring=(color,mult,shadow)=>{const o=outlineImage(c,src,color,mult),rx=o._r*dw/o._w,ry=o._r*dh/o._h;ctx.save();shadow();
+    ctx.drawImage(o,-dw/2-rx,-dh/2-ry,dw+rx*2,dh+ry*2);ctx.restore();};
+  const soft=()=>{ctx.shadowColor="rgba(0,0,0,.28)";ctx.shadowBlur=18;ctx.shadowOffsetY=6;};
+  if(edge==="white")ring(c.edgeColor||"#ffffff",wd,soft);
+  else if(edge==="double"){const col=c.edgeColor&&c.edgeColor!=="#ffffff"?c.edgeColor:"#ee8fae";ring(col,wd*2.1,soft);ring("#ffffff",wd,()=>{});}
+  else if(edge==="glow"){const col=c.edgeColor&&c.edgeColor!=="#ffffff"?c.edgeColor:"#ffe58a";ring(col,wd*0.8,()=>{ctx.shadowColor=col;ctx.shadowBlur=40*wd;});}
+  if(edge==="shadow"){ctx.shadowColor="rgba(0,0,0,.5)";ctx.shadowBlur=30;ctx.shadowOffsetX=16;ctx.shadowOffsetY=16;}
+  ctx.drawImage(src,-dw/2,-dh/2,dw,dh);ctx.restore();c._box={x:x-dw/2,y:y-dh/2,w:dw,h:dh};}
 
 /* ================= 名前を入れて選ぶデザイン ================= */
 function words(){const bs=S.text.blocks,main=bs.find(b=>b.role==="main")||bs[0],sub=bs.find(b=>b.role==="sub")||bs[1];
@@ -2040,13 +2082,13 @@ const TEMPLATES=[
  ["ネオン",w=>({blocks:[T("main",w.main,{font:"script",size:fit(w.main,"script",200,1250),x:0.5,y:0.52,align:"c",color:"#ffffff",oc:"#ff4fa8",fx:"neon",onPlate:true}),T("sub",w.sub,{font:"g_maru",size:60,x:0.5,y:0.67,align:"c",color:"#ffffff",oc:"#4fd8ff",fx:"neon",spacing:10,onPlate:true})],
    plate:{type:"neon",color:"#12081f",line:"#ff4fa8"},scrim:{type:"vignette",amt:0.7,color:"#0b0418"},frame:"none",grade:{bri:0.82,sat:1.15},person:[0.87,0.7,1.15]})],
  ["ぷっくりポップ",w=>({blocks:[T("main",w.main,{font:"g_mochi",size:fit(w.main,"g_mochi",215,1650),x:0.5,y:0.81,align:"c",color:"#ffffff",oc:"#ef6aa0",fx:"double",rot:-4}),T("sub",w.sub,{font:"g_mochi",size:58,x:0.5,y:0.94,align:"c",color:"#ffffff",oc:"#7a3f6b",fx:"sticker"})],
-   scrim:{type:"none"},frame:"none",deco:"✨",grade:{bri:1.1,sat:1.15},person:[0.85,0.58,1.2]})],
+   scrim:{type:"none"},frame:"none",deco:"sparkle",grade:{bri:1.1,sat:1.15},person:[0.85,0.58,1.2]})],
  ["たてがき",w=>({blocks:[T("main",w.main,{font:"g_shippori",size:fit(w.main,"g_shippori",180,880,true),x:0.905,y:0.1,vertical:true,color:"#ffffff",fx:"shadow"}),T("sub",w.sub,{font:"mincho",size:fit(w.sub,"mincho",54,800,true),x:0.81,y:0.18,vertical:true,fx:"shadow",spacing:6})],
    scrim:{type:"vignette",amt:0.45,color:"#0a0806"},frame:"none",person:[0.18,0.66,1.35]})],
  ["ななめ分け",w=>({blocks:[T("main",w.main,{font:"serifIt",size:fit(w.main,"serifIt",200,1250),x:0.05,y:0.23,fx:"shadow"}),T("sub",w.sub,{font:"serifIt",size:84,x:0.95,y:0.93,align:"r",fx:"shadow"})],
    scrim:{type:"both",amt:0.5,color:"#0a0806"},frame:"none",person:[0.17,0.68,1.2]})],
  ["雲ふだ",w=>({blocks:[T("main",w.main,{font:"g_maru",size:fit(w.main,"g_maru",150,1000),x:0.5,y:0.79,align:"c",color:"#4a6a8a",onPlate:true}),T("sub",w.sub,{font:"g_maru",size:50,x:0.5,y:0.89,align:"c",color:"#8aa4bd",onPlate:true})],
-   plate:{type:"cloud",color:"#ffffff"},scrim:{type:"none"},frame:"none",deco:"⭐",grade:{bri:1.08},person:[0.85,0.55,1.15]})],
+   plate:{type:"cloud",color:"#ffffff"},scrim:{type:"none"},frame:"none",deco:"star",grade:{bri:1.08},person:[0.85,0.55,1.15]})],
  ["手書きメモ",w=>({blocks:[T("main",w.main,{font:"g_yomogi",size:fit(w.main,"g_yomogi",165,950),x:0.07,y:0.81,color:"#5a4633",onPlate:true}),T("sub",w.sub,{font:"g_yomogi",size:56,x:0.07,y:0.91,color:"#8b735c",onPlate:true})],
    plate:{type:"paper",color:"#f7efdc"},scrim:{type:"none"},frame:"none",person:[0.82,0.66,1.3]})],
  ["うす板まんなか",w=>({blocks:[T("main",w.main,{font:"g_klee",size:fit(w.main,"g_klee",185,1350),x:0.5,y:0.51,align:"c",onPlate:true}),T("sub",w.sub,{font:"g_klee",size:58,x:0.5,y:0.65,align:"c",spacing:8,onPlate:true})],
@@ -2238,8 +2280,9 @@ function drawMini(mc,type){const x=mc.getContext("2d");x.clearRect(0,0,168,96);
   drawFrameFX(x,type,miniRegion(),S.frame.c1,S.frame.c2,Math.max(2.5,S.frame.thick*96),"rect",S.frame.tex,S.frame.line,0.45);}
 function refreshGallery(){document.querySelectorAll(".pane[data-p=frame] .swatch").forEach(sw=>drawMini(sw.querySelector("canvas"),sw.dataset.type));}
 function buildDecos(){const el=$("decoChips");DECOS.forEach(([v,name])=>{const b=document.createElement("button");b.className="decoc";b.dataset.v=v;b.title=name;
-  b.textContent=v==="none"?"✕":v;b.onclick=()=>{S.frame.deco=v;markDeco();render();};el.appendChild(b);});markDeco();}
-function markDeco(){document.querySelectorAll("#decoChips .decoc").forEach(b=>b.classList.toggle("on",b.dataset.v===(S.frame.deco||"none")));}
+  if(v==="none")b.textContent="✕";else{const k=document.createElement("canvas");k.width=k.height=72;const g=k.getContext("2d");g.translate(36,36);decoShape(g,v,52);k.style.cssText="width:36px;height:36px;display:block;margin:auto";b.appendChild(k);}
+  b.onclick=()=>{S.frame.deco=v;markDeco();render();};el.appendChild(b);});markDeco();}
+function markDeco(){document.querySelectorAll("#decoChips .decoc").forEach(b=>b.classList.toggle("on",b.dataset.v===decoKey(S.frame.deco)));}
 ["fc1","fc2"].forEach(id=>on(id,"input",refreshGallery));
 
 // people
@@ -2253,16 +2296,25 @@ on("roomFile","change",e=>loadImg(e,setRoom));
 function setRoom(img){S.room.img=img;S.room.zoom=1;S.room.ox=0;S.room.oy=0;$("zoom").value=100;$("zoomV").textContent="100%";render();refreshThumbs();refreshGallery();}
 function buildCharList(){const list=$("charList");list.innerHTML="";S.people.forEach((c,i)=>{
   const card=document.createElement("div");card.className="charcard";
+  const seg=(act,items,now)=>`<div class="seg" data-act="${act}" style="margin-bottom:8px">${items.map(([v,n])=>`<button data-v="${v}" class="${now===v?"on":""}">${n}</button>`).join("")}</div>`;
+  const edge=c.edge||"none",crop=c.crop||"none",ring=edge!=="none"&&edge!=="shadow",lab='style="font-size:11px;color:var(--ink-soft);font-weight:700"';
   card.innerHTML=`<div class="top"><img class="thumb" src="${c.img.src}"><div class="nm">${c.name}</div>
     <button class="btn ghost" data-act="flip" style="height:34px;padding:0 10px">反転</button>
     <button class="btn ghost" data-act="del" style="height:34px;padding:0 10px">削除</button></div>
-    <div class="seg" data-act="edge" style="margin-bottom:8px">${[["none","フチなし"],["white","白フチ"],["glow","光る"]].map(([v,n])=>`<button data-v="${v}" class="${(c.edge||"none")===v?"on":""}">${n}</button>`).join("")}</div>
-    <label style="font-size:11px;color:var(--ink-soft);font-weight:700">大きさ</label>
-    <input type="range" data-act="scale" min="20" max="180" value="${Math.round(c.scale*100)}">`;
+    <label ${lab}>大きさ</label>
+    <input type="range" data-act="scale" min="20" max="500" value="${Math.round(c.scale*100)}">
+    <label ${lab}>形</label>${seg("crop",[["none","そのまま"],["circle","丸"],["round","角丸"],["rect","四角"]],crop)}
+    <label ${lab}>ふち</label>${seg("edge",[["none","なし"],["white","ふち"],["double","二重"],["glow","光"],["shadow","影"]],edge)}
+    ${ring?`<label ${lab}>ふちの太さ</label><input type="range" data-act="edgeW" min="30" max="400" value="${Math.round((c.edgeW||1)*100)}">`:""}
+    <div class="cwrap">${ring?`<div class="ci"><input type="color" data-act="edgeColor" value="${c.edgeColor||"#ffffff"}"><small>ふち</small></div>`:""}
+    ${crop!=="none"?`<div class="ci"><input type="color" data-act="bg" value="${c.bg||"#ffffff"}"><small>背景</small></div>`:""}</div>`;
   card.querySelectorAll('[data-act=edge] button').forEach(b=>b.onclick=()=>{c.edge=b.dataset.v;buildCharList();render();});
+  card.querySelectorAll('[data-act=crop] button').forEach(b=>b.onclick=()=>{c.crop=b.dataset.v;if(c.crop!=="none"&&(c.edge||"none")==="none")c.edge="white";buildCharList();render();});
   card.querySelector('[data-act=flip]').onclick=()=>{c.flip=!c.flip;render();};
   card.querySelector('[data-act=del]').onclick=()=>{S.people.splice(i,1);buildCharList();render();};
   card.querySelector('[data-act=scale]').oninput=ev=>{c.scale=+ev.target.value/100;render();};
+  const input=(act,set)=>{const el=card.querySelector(`input[data-act=${act}]`);if(el)el.oninput=ev=>{set(ev.target.value);render();};};
+  input("edgeW",v=>c.edgeW=+v/100);input("edgeColor",v=>c.edgeColor=v);input("bg",v=>c.bg=v);
   list.appendChild(card);});}
 
 /* ---- text block UI ---- */
@@ -2298,7 +2350,7 @@ function renderEditor(){const el=$("blockEditor");const b=S.text.blocks.find(x=>
       ${seg_("be_fade","消えていく向き",[["none","なし"],["bottom","下"],["top","上"],["left","左"],["right","右"]],b.fade||"none")}
       <div class="row"><label>質感</label><div class="chips" id="be_tex">${TEXES.map(([n,v])=>`<button class="chip ${(b.tex||'none')===v?'on':''}" data-v="${v}">${n}</button>`).join("")}</div></div>
     </div></div>
-    <div class="row" style="margin-top:14px"><button class="btn ghost full" id="be_del">🗑 この文字を削除</button></div>`;
+    <div class="row" style="margin-top:14px"><button class="btn ghost full" id="be_del">この文字を削除</button></div>`;
   // 書体の見本は、今の文字で見せる
   const sample=()=>{const s=[...(b.text||"")].slice(0,3).join("")||"あA";
     el.querySelectorAll("#be_font button").forEach(btn=>{const i=btn.querySelector("i");
@@ -2336,11 +2388,11 @@ function renderEditor(){const el=$("blockEditor");const b=S.text.blocks.find(x=>
 const LAYOUTS={
   "左下：ラベル＋大見出し":()=>[
     newBlock({text:"喫 茶",font:"mincho",size:64,align:"l",x:0.1,y:0.74,spacing:30,fx:"shadow"}),
-    newBlock({text:"無花果",font:"mincho",size:170,align:"l",x:0.095,y:0.92,fx:"shadow"})],
+    newBlock({text:"ひと休み",font:"mincho",size:170,align:"l",x:0.095,y:0.92,fx:"shadow"})],
   "中央：英文＋見出し＋英文":()=>[
     newBlock({text:"Somewhere to stay awake a little longer.",font:"serifIt",size:46,align:"c",x:0.5,y:0.22,fx:"shadow"}),
     newBlock({text:"よるのいばしょ",font:"round",size:150,align:"c",x:0.5,y:0.46,fx:"shadow"}),
-    newBlock({text:"Book Café - ATARAYO",font:"serifIt",size:40,align:"c",x:0.5,y:0.56,fx:"shadow",spacing:6}),
+    newBlock({text:"Book Café - at night",font:"serifIt",size:40,align:"c",x:0.5,y:0.56,fx:"shadow",spacing:6}),
     newBlock({text:"A place for nights you don't want to end",font:"serifIt",size:44,align:"c",x:0.5,y:0.9,fx:"shadow"})],
   "右に縦書き":()=>[
     newBlock({text:"在樹下",font:"mincho",size:150,vertical:true,x:0.86,y:0.12,fx:"shadow"}),
@@ -2352,12 +2404,12 @@ const LAYOUTS={
     newBlock({text:"― たとえば 珈琲と ―",font:"mincho",size:40,align:"l",x:0.12,y:0.72,fx:"shadow"}),
     newBlock({text:"きょうも しずかに あいています。",font:"gothic",size:42,align:"l",x:0.09,y:0.9,spacing:8,fx:"shadow"})],
   "ポップ配信(中央)":()=>[
-    newBlock({text:"ゆめカフェ",font:"pop",size:190,align:"c",x:0.5,y:0.68,fx:"both"}),
+    newBlock({text:"まったりカフェ",font:"pop",size:190,align:"c",x:0.5,y:0.68,fx:"both"}),
     newBlock({text:"Cute",font:"script",size:76,align:"c",x:0.13,y:0.2,fx:"shadow"}),
-    newBlock({text:"Love Baby",font:"script",size:66,align:"c",x:0.85,y:0.24,fx:"shadow"}),
+    newBlock({text:"So Sweet",font:"script",size:66,align:"c",x:0.85,y:0.24,fx:"shadow"}),
     newBlock({text:"Forever",font:"script",size:52,align:"c",x:0.87,y:0.33,fx:"shadow"})],
   "洋書ポスター":()=>[
-    newBlock({text:"I want to know what 'coffee' means.",font:"serifIt",size:40,align:"c",x:0.5,y:0.1,fx:"shadow"}),
+    newBlock({text:"A cup of coffee and a quiet day.",font:"serifIt",size:40,align:"c",x:0.5,y:0.1,fx:"shadow"}),
     newBlock({text:"CAFÉ GARDEN",font:"fashion",size:175,align:"c",x:0.5,y:0.34,spacing:6,fx:"shadow"}),
     newBlock({text:"open 10:00 - 18:00",font:"serifIt",size:44,align:"r",x:0.93,y:0.46,fx:"shadow"}),
     newBlock({text:"カフェガーデン",font:"mincho",size:56,vertical:true,x:0.05,y:0.16,fx:"shadow"}),
@@ -2365,16 +2417,16 @@ const LAYOUTS={
   "文庫の表紙(縦)":()=>[
     newBlock({text:"喫茶と、よる",font:"hosoMincho",size:118,vertical:true,x:0.56,y:0.07,fx:"shadow"}),
     newBlock({text:"ちいさな奇跡の、はなし",font:"hosoMincho",size:42,vertical:true,x:0.67,y:0.13,fx:"shadow"}),
-    newBlock({text:"YUME CAFE",font:"serifIt",size:36,align:"l",x:0.06,y:0.1,spacing:8,fx:"shadow"})],
+    newBlock({text:"MY CAFE",font:"serifIt",size:36,align:"l",x:0.06,y:0.1,spacing:8,fx:"shadow"})],
   "雑誌(縦romaji)":()=>[
-    newBlock({text:"YUMECAFE",font:"gothic",size:44,vertical:true,x:0.95,y:0.05,spacing:16,fx:"shadow"}),
-    newBlock({text:"ただ、君に晴れ",font:"hosoMincho",size:104,vertical:true,x:0.82,y:0.24,fx:"shadow"}),
+    newBlock({text:"MYCAFE",font:"gothic",size:44,vertical:true,x:0.95,y:0.05,spacing:16,fx:"shadow"}),
+    newBlock({text:"晴れた日の部屋",font:"hosoMincho",size:104,vertical:true,x:0.82,y:0.24,fx:"shadow"}),
     newBlock({text:"2026",font:"gothic",size:44,align:"l",x:0.12,y:0.66,spacing:12,fx:"shadow"}),
     newBlock({text:"05/09",font:"fashion",size:150,align:"l",x:0.11,y:0.84,fx:"shadow"}),
     newBlock({text:"OPEN",font:"gothic",size:40,vertical:true,x:0.05,y:0.08,spacing:12,fx:"shadow"})],
   "でか英字":()=>[
-    newBlock({text:"AOI",font:"gothic",size:225,vertical:true,x:0.9,y:0.02,color:"#ffe14d",oc:"#20242e",fx:"outline"}),
-    newBlock({text:"KIRIYA",font:"gothic",size:200,align:"l",x:0.04,y:0.94,color:"#ffe14d",oc:"#20242e",fx:"outline"}),
+    newBlock({text:"NEW",font:"gothic",size:225,vertical:true,x:0.9,y:0.02,color:"#ffe14d",oc:"#20242e",fx:"outline"}),
+    newBlock({text:"WELCOME",font:"gothic",size:200,align:"l",x:0.04,y:0.94,color:"#ffe14d",oc:"#20242e",fx:"outline"}),
     newBlock({text:"HAPPY OPEN DAY",font:"gothic",size:48,vertical:true,x:0.79,y:0.3,fx:"shadow"})],
   "筆記体どん":()=>[
     newBlock({text:"Movie",font:"script",size:300,align:"c",x:0.42,y:0.76,fx:"shadow"}),
@@ -2391,23 +2443,23 @@ const LAYOUTS={
     newBlock({text:"Summer Memories",font:"script",size:56,align:"c",x:0.5,y:0.33,fx:"shadow"}),
     newBlock({text:"Last Summer",font:"gothic",size:28,align:"l",x:0.04,y:0.06,spacing:4,fx:"shadow"}),
     newBlock({text:"A Quiet Ending",font:"gothic",size:28,align:"r",x:0.96,y:0.06,spacing:4,fx:"shadow"}),
-    newBlock({text:"design by yume",font:"gothic",size:26,align:"l",x:0.04,y:0.96,fx:"shadow"}),
+    newBlock({text:"my favorite room",font:"gothic",size:26,align:"l",x:0.04,y:0.96,fx:"shadow"}),
     newBlock({text:"2026.07",font:"gothic",size:26,align:"r",x:0.96,y:0.96,fx:"shadow"})],
   "ミニマル中央":()=>[
     newBlock({text:"しずかな、じかん",font:"hosoMincho",size:96,align:"c",x:0.5,y:0.5,fx:"shadow"}),
     newBlock({text:"― since 2026 ―",font:"serifIt",size:36,align:"c",x:0.5,y:0.6,spacing:4,fx:"shadow"})],
   "対角ふたつ":()=>[
-    newBlock({text:"ゆめカフェ",font:"gothic",size:150,align:"l",x:0.06,y:0.2,fx:"both"}),
+    newBlock({text:"まったりカフェ",font:"gothic",size:150,align:"l",x:0.06,y:0.2,fx:"both"}),
     newBlock({text:"open all night",font:"script",size:80,align:"r",x:0.94,y:0.88,fx:"shadow"})],
   "下おび用":()=>[
     newBlock({text:"◆ 本日のおすすめ ◆",font:"mincho",size:44,align:"c",x:0.5,y:0.79,fx:"shadow"}),
-    newBlock({text:"ことりのアトリエ",font:"mincho",size:110,align:"c",x:0.5,y:0.9,fx:"shadow"})],
+    newBlock({text:"わたしのアトリエ",font:"mincho",size:110,align:"c",x:0.5,y:0.9,fx:"shadow"})],
   "右たてポスター":()=>[
-    newBlock({text:"よるにたゆたう",font:"hosoMincho",size:110,vertical:true,x:0.9,y:0.1,fx:"shadow"}),
+    newBlock({text:"よるのひととき",font:"hosoMincho",size:110,vertical:true,x:0.9,y:0.1,fx:"shadow"}),
     newBlock({text:"01",font:"fashion",size:170,align:"l",x:0.06,y:0.22,fx:"shadow"}),
     newBlock({text:"night drift",font:"serifIt",size:40,align:"l",x:0.06,y:0.92,fx:"shadow"})],
   "みだしラベル用":()=>[
-    newBlock({text:"YUME ROOM",font:"gothic",size:54,align:"c",x:0.5,y:0.085,spacing:6,fx:"none"}),
+    newBlock({text:"MY ROOM",font:"gothic",size:54,align:"c",x:0.5,y:0.085,spacing:6,fx:"none"}),
     newBlock({text:"きょうも、ここで。",font:"round",size:96,align:"c",x:0.5,y:0.58,fx:"shadow"})],
   "スタンプ横":()=>[
     newBlock({text:"CERTIFIED COZY",font:"gothic",size:40,align:"l",x:0.07,y:0.12,spacing:8,fx:"shadow"}),
@@ -2432,7 +2484,7 @@ const LAYOUTS={
     newBlock({text:"first room tour",font:"serifIt",size:40,align:"l",x:0.065,y:0.63,fx:"shadow"})],
   "レトロ喫茶メニュー":()=>[
     newBlock({text:"喫 茶",font:"mincho",size:54,align:"c",x:0.5,y:0.3,spacing:40,fx:"shadow"}),
-    newBlock({text:"琥珀",font:"mincho",size:190,align:"c",x:0.5,y:0.53,fx:"shadow"}),
+    newBlock({text:"珈琲",font:"mincho",size:190,align:"c",x:0.5,y:0.53,fx:"shadow"}),
     newBlock({text:"— コーヒーとレコードと —",font:"mincho",size:40,align:"c",x:0.5,y:0.64,fx:"shadow"})],
   "そらに溶ける":()=>[
     newBlock({text:"MORNING",font:"fashion",size:170,align:"c",x:0.5,y:0.22,spacing:12,fade:"top",fx:"none"}),
@@ -2440,22 +2492,22 @@ const LAYOUTS={
     newBlock({text:"good morning.",font:"script",size:60,align:"r",x:0.92,y:0.7,fx:"shadow"})],
   "ふきだしポップ":()=>[
     newBlock({text:"いらっしゃい！",font:"round",size:56,align:"c",x:0.5,y:0.3,fx:"shadow"}),
-    newBlock({text:"ゆるカフェ",font:"pop",size:170,align:"c",x:0.5,y:0.56,fx:"both"}),
+    newBlock({text:"ゆるっと喫茶",font:"pop",size:170,align:"c",x:0.5,y:0.56,fx:"both"}),
     newBlock({text:"まったりどうぞ",font:"round",size:44,align:"c",x:0.5,y:0.67,fx:"shadow"})],
   "右下しめ":()=>[
     newBlock({text:"きょうの部屋",font:"hosoMincho",size:92,vertical:true,x:0.08,y:0.09,fx:"shadow"}),
     newBlock({text:"vol.12",font:"fashion",size:62,align:"r",x:0.93,y:0.85,fx:"shadow"}),
     newBlock({text:"cozy room archive",font:"serifIt",size:36,align:"r",x:0.93,y:0.93,fx:"shadow"})],
   "帯どめ文庫":()=>[
-    newBlock({text:"ゆめみ",font:"mincho",size:64,vertical:true,x:0.07,y:0.06,fx:"shadow"}),
-    newBlock({text:"貴方の椅子が",font:"mincho",size:100,vertical:true,x:0.3,y:0.44,fx:"shadow"}),
-    newBlock({text:"要るのです",font:"mincho",size:100,vertical:true,x:0.2,y:0.5,fx:"shadow"}),
+    newBlock({text:"読書室",font:"mincho",size:64,vertical:true,x:0.07,y:0.06,fx:"shadow"}),
+    newBlock({text:"あなたの席が",font:"mincho",size:100,vertical:true,x:0.3,y:0.44,fx:"shadow"}),
+    newBlock({text:"あいてます",font:"mincho",size:100,vertical:true,x:0.2,y:0.5,fx:"shadow"}),
     newBlock({text:"終わりゆく一日に",font:"mincho",size:44,vertical:true,x:0.4,y:0.52,fx:"shadow"}),
     newBlock({text:"closing 22:00",font:"serifIt",size:34,align:"r",x:0.94,y:0.95,fx:"shadow"})],
   "残像タイトル":()=>[
-    newBlock({text:"忘れたままで",font:"hosoMincho",size:150,vertical:true,x:0.14,y:0.04,fx:"shadow"}),
-    newBlock({text:"忘れたままで",font:"hosoMincho",size:58,vertical:true,x:0.44,y:0.14,color:"#d8d0c8",fx:"none",fade:"bottom"}),
-    newBlock({text:"忘れたままで",font:"hosoMincho",size:92,vertical:true,x:0.8,y:0.34,fx:"shadow"}),
+    newBlock({text:"ゆっくりして",font:"hosoMincho",size:150,vertical:true,x:0.14,y:0.04,fx:"shadow"}),
+    newBlock({text:"ゆっくりして",font:"hosoMincho",size:58,vertical:true,x:0.44,y:0.14,color:"#d8d0c8",fx:"none",fade:"bottom"}),
+    newBlock({text:"ゆっくりして",font:"hosoMincho",size:92,vertical:true,x:0.8,y:0.34,fx:"shadow"}),
     newBlock({text:"2026年1月11日",font:"gothic",size:30,align:"r",x:0.94,y:0.93,spacing:4,fx:"shadow"})],
   "旅スタンプ":()=>[
     newBlock({text:"10.08",font:"gothic",size:46,align:"l",x:0.04,y:0.09,fx:"shadow"}),
@@ -2464,8 +2516,8 @@ const LAYOUTS={
     newBlock({text:"48°16'30\"",font:"gothic",size:30,align:"l",x:0.04,y:0.94,fx:"shadow"}),
     newBlock({text:"komorebi",font:"gothic",size:180,align:"r",x:0.97,y:0.96,color:"#ffe14d",oc:"#20242e",fx:"outline"})],
   "誕生日広告":()=>[
-    newBlock({text:"YUME IROAS",font:"gothic",size:54,vertical:true,x:0.05,y:0.05,spacing:4,fx:"shadow"}),
-    newBlock({text:"誕生日応援広告企画",font:"gothic",size:34,align:"l",x:0.1,y:0.1,fx:"shadow"}),
+    newBlock({text:"SPECIAL DAY",font:"gothic",size:54,vertical:true,x:0.05,y:0.05,spacing:4,fx:"shadow"}),
+    newBlock({text:"おたんじょうび企画",font:"gothic",size:34,align:"l",x:0.1,y:0.1,fx:"shadow"}),
     newBlock({text:"HAPPY",font:"fashion",size:92,vertical:true,x:0.93,y:0.24,fx:"shadow"}),
     newBlock({text:"9.2-8",font:"fashion",size:150,align:"c",x:0.44,y:0.93,fx:"shadow"}),
     newBlock({text:"MON — SUN",font:"serifIt",size:36,align:"c",x:0.44,y:0.98,fx:"shadow"})],
@@ -2484,15 +2536,15 @@ const LAYOUTS={
     newBlock({text:"ROOM ARCHIVE — 07",font:"gothic",size:30,align:"l",x:0.06,y:0.09,spacing:6,fx:"shadow"}),
     newBlock({text:"しずけさの間",font:"hosoMincho",size:150,align:"l",x:0.055,y:0.82,fx:"shadow"}),
     newBlock({text:"a quiet afternoon",font:"serifIt",size:40,align:"l",x:0.06,y:0.9,fx:"shadow"}),
-    newBlock({text:"YUME",font:"gothic",size:28,vertical:true,x:0.955,y:0.08,spacing:10,fx:"shadow"})],
+    newBlock({text:"ROOM",font:"gothic",size:28,vertical:true,x:0.955,y:0.08,spacing:10,fx:"shadow"})],
   "くらしック組":()=>[
     newBlock({text:"MAISON",font:"fashion",size:62,align:"c",x:0.5,y:0.16,spacing:22,fx:"shadow"}),
-    newBlock({text:"琥 珀 亭",font:"mincho",size:150,align:"c",x:0.5,y:0.55,spacing:26,fx:"shadow"}),
+    newBlock({text:"珈 琲 店",font:"mincho",size:150,align:"c",x:0.5,y:0.55,spacing:26,fx:"shadow"}),
     newBlock({text:"— est. 2026 —",font:"serifIt",size:38,align:"c",x:0.5,y:0.66,fx:"shadow"}),
-    newBlock({text:"tokyo / gogh",font:"serifIt",size:30,align:"c",x:0.5,y:0.93,fx:"shadow"})],
+    newBlock({text:"coffee / gogh",font:"serifIt",size:30,align:"c",x:0.5,y:0.93,fx:"shadow"})],
   "ふんわり組":()=>[
     newBlock({text:"きょうの おやつ",font:"round",size:46,align:"l",x:0.07,y:0.72,spacing:6,fx:"shadow"}),
-    newBlock({text:"ひだまり堂",font:"round",size:148,align:"l",x:0.065,y:0.87,fx:"both"}),
+    newBlock({text:"おやつの間",font:"round",size:148,align:"l",x:0.065,y:0.87,fx:"both"}),
     newBlock({text:"since 2026 · sweets & coffee",font:"serifIt",size:34,align:"l",x:0.07,y:0.94,fx:"shadow"})],
   "シネマ組":()=>[
     newBlock({text:"それでも、部屋は続く。",font:"mincho",size:74,align:"c",x:0.5,y:0.88,fx:"shadow"}),
@@ -2505,8 +2557,8 @@ const LAYOUTS={
   "和モダン組":()=>[
     newBlock({text:"甘味と、静けさ。",font:"hosoMincho",size:112,vertical:true,x:0.88,y:0.08,fx:"shadow"}),
     newBlock({text:"わ",font:"mincho",size:70,align:"l",x:0.07,y:0.15,color:"#b03a3a",fx:"shadow"}),
-    newBlock({text:"喫茶 つきひ",font:"mincho",size:56,align:"l",x:0.07,y:0.9,fx:"shadow"}),
-    newBlock({text:"KISSA TSUKIHI",font:"gothic",size:26,align:"l",x:0.072,y:0.95,spacing:6,fx:"shadow"})],
+    newBlock({text:"喫茶と甘味",font:"mincho",size:56,align:"l",x:0.07,y:0.9,fx:"shadow"}),
+    newBlock({text:"COFFEE & SWEETS",font:"gothic",size:26,align:"l",x:0.072,y:0.95,spacing:6,fx:"shadow"})],
   "ネオン組":()=>[
     newBlock({text:"OPEN ALL NIGHT",font:"gothic",size:34,align:"c",x:0.5,y:0.1,spacing:12,fx:"shadow"}),
     newBlock({text:"midnight",font:"script",size:74,align:"c",x:0.5,y:0.42,color:"#5ad1ff",fx:"shadow"}),
@@ -2805,7 +2857,6 @@ buildBlockTabs();renderEditor();render();
 on("mEasy","click",()=>{document.body.classList.add("easy");$("modeOv").remove();});
 on("mCustom","click",()=>$("modeOv").remove());
 on("easyImg","click",()=>$("roomFile").click());
-on("tplImg","click",()=>$("roomFile").click());
 on("easyDl","click",()=>$("dl").click());
 function shuffleLook(){const names=Object.keys(PRESETS);
   const k=names[Math.floor(Math.random()*names.length)];
@@ -2917,7 +2968,7 @@ cv.addEventListener("click",e=>{if(S.room.img)return;const p=toCanvas(e);
 /* ---- ホイールで写真を拡大 ---- */
 cv.addEventListener("wheel",e=>{const p=toCanvas(e),k=e.deltaY<0?1.06:1/1.06;
   const c=[...S.people].reverse().find(c=>hit(c._box,p));
-  if(c){e.preventDefault();c.scale=clamp(c.scale*k,0.2,1.8);buildCharList();render();return;}
+  if(c){e.preventDefault();c.scale=clamp(c.scale*k,0.2,5);buildCharList();render();return;}
   const b=[...S.text.blocks].reverse().find(b=>hit(b._box,p));
   if(b){e.preventDefault();b.size=clamp(Math.round(b.size*k),30,320);
     if(selId!==b.id){selId=b.id;buildBlockTabs();renderEditor();}else if($("be_size")){$("be_size").value=b.size;$("be_sizeV").textContent=b.size;}

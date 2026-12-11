@@ -2397,6 +2397,34 @@ body.paint-active #canvas{ cursor:crosshair; touch-action:none; }
 .pt-line{ display:flex; align-items:center; gap:8px; margin-top:8px; }
 .pt-line input{ flex:1; }
 .pt-keys{ margin-top:10px; font-size:10px; color:#7f8c9a; }
+.ks-root { position: fixed; inset: 0; z-index: 99990; background: #eef4f7; display: flex; flex-direction: column; color: #2c3e50; font-size: 13px; }
+.ks-root[hidden], .ks-root [hidden] { display: none !important; }
+.ks-top { display: flex; gap: 8px; align-items: center; padding: 8px 12px; background: #fff; flex-wrap: wrap; }
+.ks-top b { font-size: 17px; margin-right: 8px; }
+.ks-root button, .ks-btn { border: 1.5px solid #cfdde5; background: #fff; border-radius: 10px; padding: 7px 12px; cursor: pointer; color: #2c3e50; font-size: 13px; text-align: center; }
+.ks-root button:disabled { opacity: .35; cursor: default; }
+.ks-root .ks-step.on { background: #5b9cb8; border-color: #5b9cb8; color: #fff; font-weight: 700; }
+.ks-root .ks-close { margin-left: auto; font-size: 18px; padding: 2px 12px; }
+.ks-hint { padding: 7px 14px; font-weight: 700; background: #dcecf3; }
+.ks-body { flex: 1; display: flex; min-height: 0; }
+.ks-stage { flex: 1; display: flex; align-items: center; justify-content: center; padding: 12px; min-width: 0; min-height: 0; }
+.ks-cv { max-width: 100%; max-height: 100%; touch-action: none; cursor: crosshair; }
+.ks-drop { border: 3px dashed #5b9cb8; border-radius: 18px; padding: 50px 70px; font-size: 18px; font-weight: 700; cursor: pointer; background: #fff; }
+.ks-side { width: 270px; display: flex; flex-direction: column; gap: 8px; padding: 10px; background: #fff; overflow-y: auto; }
+.ks-add { display: flex; gap: 6px; }
+.ks-add input { flex: 1; min-width: 0; padding: 7px; border: 1.5px solid #cfdde5; border-radius: 10px; }
+.ks-list { display: flex; flex-direction: column; gap: 4px; }
+.ks-row { display: flex; align-items: center; gap: 4px; padding: 3px 5px; border: 1.5px solid #e2ebf0; border-radius: 10px; cursor: pointer; }
+.ks-row.on { border-color: #e8b400; background: #fff8dd; }
+.ks-row span { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ks-row button { padding: 2px 6px; }
+.ks-row label { cursor: pointer; padding: 2px 4px; border-radius: 6px; }
+.ks-row label.set { background: #5b9cb8; }
+.ks-root .ks-save { background: #5b9cb8; border-color: #5b9cb8; color: #fff; font-weight: 700; font-size: 16px; padding: 11px; margin-top: auto; }
+.ks-sub { font-size: 12px; }
+@media (max-width: 760px) { .ks-body { flex-direction: column; } .ks-side { width: auto; max-height: 42vh; } }
+.brand-row .brand { white-space: nowrap; }
+.brand-row .icon-btn { width: 23px; min-width: 0; flex: 0 0 23px; padding: 0; }
 .btn.gogh-fit { display: flex; flex-direction: column; align-items: center; line-height: 1.35; padding: 5px 14px; text-transform: none; letter-spacing: 0; border-radius: 12px; }
 .gogh-fit b { font-size: 12px; }
 .gogh-fit b::before { content: 'gogh '; font-weight: 400; opacity: .7; }
@@ -4405,6 +4433,9 @@ body.ratio-guide-on.sidebar-hidden #ratioGuide { display: none; }
         <path d="M17 2l4 4-4 4M21 6H9a4 4 0 00-4 4v2"/>
         <path d="M7 22l-4-4 4-4M3 18h12a4 4 0 004-4v-2"/>
       </svg>
+    </button>
+    <button id="ksBtn" class="icon-btn" type="button" aria-label="重なり分け" title="重なり分け (スクショから、重なるスクリーン用の画像を作る)">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="12" height="10" rx="1.5"/><rect x="9" y="10" width="12" height="10" rx="1.5"/></svg>
     </button>
     <button id="weightBtn" class="icon-btn" type="button" aria-label="部屋の重さチェック" title="部屋の重さチェック">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9h12l2.5 11h-17z"/><circle cx="12" cy="5.5" r="2.5"/></svg>
@@ -17897,6 +17928,437 @@ function paintApply(t, fn) {
     else if (!card.hidden && (k === '[' || k === ']')) size.value = Math.max(1, Math.min(120, +size.value + (k === ']' ? 3 : -3)));
     else if (!card.hidden && k === 'escape') close();
   });
+})();
+
+/* ===== 重なり分け: スクショから貼る面の位置を割り出し、重なる所が同じ絵になるように切り分ける =====
+   座標は「壁(床)の平面」の cm。写真との対応は、①の四隅から作る射影変換。 */
+const KS = (function () {
+  const MARK = '①②③④⑤⑥⑦⑧⑨⑩⑪⑫⑬⑭⑮⑯⑰⑱⑲⑳';
+  const st = { photo: null, corners: [], items: [], sel: -1, step: 1, base: null, zoom: 1, dx: 0, dy: 0, H: null };
+  let root = null, cv = null, g = null, drag = null, view = null;
+  const mark = i => MARK[i] || `(${i + 1})`;
+
+  /* 平面(cm) → 写真(px) の射影変換 */
+  function solveH(src, dst) {
+    const A = [];
+    for (let i = 0; i < 4; i++) {
+      const [u, v] = src[i], [x, y] = dst[i];
+      A.push([u, v, 1, 0, 0, 0, -u * x, -v * x, x], [0, 0, 0, u, v, 1, -u * y, -v * y, y]);
+    }
+    for (let c = 0; c < 8; c++) {
+      let p = c;
+      for (let r = c + 1; r < 8; r++) if (Math.abs(A[r][c]) > Math.abs(A[p][c])) p = r;
+      if (Math.abs(A[p][c]) < 1e-9) return null;
+      [A[c], A[p]] = [A[p], A[c]];
+      for (let r = 0; r < 8; r++) {
+        if (r === c) continue;
+        const f = A[r][c] / A[c][c];
+        for (let k = c; k < 9; k++) A[r][k] -= f * A[c][k];
+      }
+    }
+    return [...A.map((row, i) => row[8] / row[i]), 1];
+  }
+  function apply(H, u, v) {
+    const w = H[6] * u + H[7] * v + H[8];
+    return [(H[0] * u + H[1] * v + H[2]) / w, (H[3] * u + H[4] * v + H[5]) / w];
+  }
+  function invert(m) {
+    const [a, b, c, d, e, f, g2, h, i] = m;
+    return [e * i - f * h, c * h - b * i, b * f - c * e, f * g2 - d * i, a * i - c * g2, c * d - a * f, d * h - e * g2, b * g2 - a * h, a * e - b * d];
+  }
+  /* 家具の面の大きさ (向きを変える前) */
+  function face(it) {
+    const r = it.item.w / it.item.h;
+    return r >= 1 ? [it.long, it.long / r] : [it.long * r, it.long];
+  }
+  function rect(it) {
+    let [w, h] = face(it);
+    if (it.rot % 180) [w, h] = [h, w];
+    return { x: it.cx - w / 2, y: it.cy - h / 2, w, h };
+  }
+  function quad(r) { return [[r.x, r.y], [r.x + r.w, r.y], [r.x + r.w, r.y + r.h], [r.x, r.y + r.h]]; }
+  function bbox() {
+    const rs = st.items.map(rect);
+    const x = Math.min(...rs.map(r => r.x)), y = Math.min(...rs.map(r => r.y));
+    return { x, y, w: Math.max(...rs.map(r => r.x + r.w)) - x, h: Math.max(...rs.map(r => r.y + r.h)) - y };
+  }
+  function calibrate() {
+    st.H = null;
+    if (st.corners.length === 4 && st.items.length) st.H = solveH(quad(rect(st.items[0])), st.corners);
+  }
+
+  /* ---- 画像の読み込み (静止画・GIF・動画) ---- */
+  async function loadSource(file) {
+    if (/\.gif$/i.test(file.name) || file.type === 'image/gif') return decodeGifToFrames(await file.arrayBuffer()).frames;
+    if (/^video\//.test(file.type)) return (await decodeVideoToFrames(file, () => {})).frames;
+    const bm = await createImageBitmap(file);
+    const k = Math.min(1, 2048 / Math.max(bm.width, bm.height));
+    const c = document.createElement('canvas'); c.width = Math.round(bm.width * k); c.height = Math.round(bm.height * k);
+    c.getContext('2d').drawImage(bm, 0, 0, c.width, c.height); bm.close();
+    return [{ canvas: c, delay: 0 }];
+  }
+  function cover(x, frames, fi, w, h, zoom, dx, dy) {
+    const img = frames[fi % frames.length].canvas;
+    const k = Math.max(w / img.width, h / img.height) * zoom;
+    x.drawImage(img, dx - img.width * k / 2, dy - img.height * k / 2, img.width * k, img.height * k);
+  }
+  /* 平面の座標で全体の絵を描く。切り分けは必ずここから取るので、重なる所は同じ絵になる */
+  function composite(x, fi) {
+    x.imageSmoothingQuality = 'high';
+    if (st.base) {
+      const b = bbox();
+      x.save(); x.translate(b.x + b.w / 2, b.y + b.h / 2);
+      cover(x, st.base, fi, b.w, b.h, st.zoom, st.dx, st.dy);
+      x.restore();
+    }
+    st.items.filter(it => it.frames).sort((a, b) => a.z - b.z).forEach(it => {
+      const r = rect(it), [w, h] = face(it);
+      x.save();
+      x.beginPath(); x.rect(r.x, r.y, r.w, r.h); x.clip();
+      x.translate(it.cx, it.cy); x.rotate(it.rot * Math.PI / 180);
+      cover(x, it.frames, fi, w, h, 1, 0, 0);
+      x.restore();
+    });
+  }
+
+  /* ---- 画面を描く ---- */
+  function render() {
+    if (!root) return;
+    root.querySelectorAll('.ks-step').forEach(b => b.classList.toggle('on', +b.dataset.s === st.step));
+    root.querySelector('.ks-drop').hidden = !(st.step < 3 && !st.photo);
+    cv.hidden = st.step < 3 ? !st.photo : !st.items.length;
+    root.querySelector('.ks-zoom').hidden = !(st.step === 3 && st.base);
+    root.querySelector('.ks-hint').textContent = hint();
+    root.querySelector('.ks-save').disabled = !(st.items.length && (st.base || st.items.some(i => i.frames)));
+    renderList();
+    if (cv.hidden) return;
+    if (st.step < 3) renderPhoto(); else renderFront();
+  }
+  function hint() {
+    if (!st.photo && st.step < 3) return 'ゲームのスクショを入れてね';
+    if (!st.items.length) return '使ったアイテムを足してね（1番目は、四隅が全部見える物）';
+    if (st.step < 3 && st.corners.length < 4) return `①の${['左上', '右上', '右下', '左下'][st.corners.length]}の角をクリック`;
+    if (st.step < 3) return '枠を写真に合わせてね　｜　ドラッグ 移動 ・ 右下の丸 大きさ ・ R 向き ・ 矢印 微調整 ・ + − 大きさ ・ Delete 消す';
+    return '絵を入れてね　｜　ドラッグ 絵を動かす ・ ホイール 拡大';
+  }
+  function renderList() {
+    const list = root.querySelector('.ks-list');
+    list.innerHTML = '';
+    st.items.forEach((it, i) => {
+      const row = document.createElement('div');
+      row.className = 'ks-row' + (i === st.sel ? ' on' : '');
+      row.innerHTML = `<b>${mark(i)}</b><span></span>
+        <label title="この家具だけ別の絵にする${it.frames ? ' (設定ずみ)' : ''}" class="${it.frames ? 'set' : ''}">🖼<input type="file" accept="image/*,video/*" hidden></label>
+        <button type="button" data-a="front" title="手前にする (別の絵が重なる時)">▲</button>
+        <button type="button" data-a="rot" title="向きを90°変える (R)"${i === 0 ? ' disabled' : ''}>⟳</button>
+        <button type="button" data-a="del" title="消す">×</button>`;
+      row.querySelector('span').textContent = it.item.name;
+      row.addEventListener('click', e => {
+        const a = e.target.dataset.a;
+        if (a === 'del') removeItem(i);
+        else {
+          st.sel = i;
+          if (a === 'rot') it.rot = (it.rot + 90) % 360;
+          if (a === 'front') it.z = Math.max(...st.items.map(o => o.z)) + 1;
+          render();
+        }
+      });
+      row.querySelector('input').addEventListener('change', async e => {
+        const f = e.target.files[0]; if (!f) return;
+        it.frames = await loadSource(f); it.z = Math.max(...st.items.map(o => o.z)) + 1;
+        st.step = 3; render();
+      });
+      list.appendChild(row);
+    });
+  }
+  function outline(x, pts, selected) {
+    x.beginPath();
+    pts.forEach((p, i) => i ? x.lineTo(p[0], p[1]) : x.moveTo(p[0], p[1]));
+    x.closePath();
+    x.lineWidth = selected ? 4 : 2;
+    x.strokeStyle = '#000'; x.setLineDash([]); x.globalAlpha = .5; x.stroke();
+    x.globalAlpha = 1; x.strokeStyle = selected ? '#ffd23f' : '#4fe0ff'; x.setLineDash([8, 5]); x.stroke(); x.setLineDash([]);
+  }
+  function label(x, text, p, size) {
+    x.font = `bold ${size}px sans-serif`; x.textAlign = 'center'; x.textBaseline = 'middle';
+    x.lineWidth = size / 6; x.strokeStyle = '#000'; x.strokeText(text, p[0], p[1]);
+    x.fillStyle = '#fff'; x.fillText(text, p[0], p[1]);
+  }
+  /* 番号の位置は、ほかの枠と重ならない所を選ぶ */
+  function labelPoint(i) {
+    const r = rect(st.items[i]);
+    const others = st.items.filter((_, j) => j !== i).map(rect);
+    for (const [fx, fy] of [[.5, .5], [.2, .5], [.8, .5], [.5, .2], [.5, .8], [.15, .15], [.85, .15], [.15, .85], [.85, .85]]) {
+      const x = r.x + r.w * fx, y = r.y + r.h * fy;
+      if (!others.some(o => x > o.x && x < o.x + o.w && y > o.y && y < o.y + o.h)) return [x, y];
+    }
+    return [r.x + r.w / 2, r.y + r.h / 2];
+  }
+  function drawOnPhoto(x, forExport) {
+    x.drawImage(st.photo, 0, 0);
+    const size = Math.max(22, Math.round(st.photo.width / 34));
+    if (st.H) st.items.forEach((it, i) => {
+      outline(x, quad(rect(it)).map(p => apply(st.H, p[0], p[1])), !forExport && i === st.sel);
+      label(x, forExport ? `${mark(i)} ${it.item.name}` : mark(i), apply(st.H, ...labelPoint(i)), size);
+    });
+  }
+  function renderPhoto() {
+    cv.width = st.photo.width; cv.height = st.photo.height;
+    drawOnPhoto(g, false);
+    const k = cv.width / (cv.getBoundingClientRect().width || cv.width);
+    st.corners.forEach(p => { g.beginPath(); g.arc(p[0], p[1], 6 * k, 0, 7); g.fillStyle = '#ff4f87'; g.fill(); g.lineWidth = 2 * k; g.strokeStyle = '#fff'; g.stroke(); });
+    const it = st.items[st.sel];
+    if (st.H && it && st.sel > 0) {
+      const r = rect(it), p = apply(st.H, r.x + r.w, r.y + r.h);
+      g.beginPath(); g.arc(p[0], p[1], 7 * k, 0, 7); g.fillStyle = '#ffd23f'; g.fill(); g.lineWidth = 2 * k; g.strokeStyle = '#000'; g.stroke();
+    }
+  }
+  function renderFront() {
+    const b = bbox(), s = Math.min(1200 / b.w, 900 / b.h);
+    cv.width = Math.ceil(b.w * s) + 20; cv.height = Math.ceil(b.h * s) + 20;
+    view = { s, b };
+    g.setTransform(s, 0, 0, s, 10 - b.x * s, 10 - b.y * s);
+    g.save();
+    g.beginPath();
+    st.items.forEach(it => { const r = rect(it); g.rect(r.x, r.y, r.w, r.h); });
+    g.clip();   // 重なりを合わせた全体の形
+    g.fillStyle = '#d5dde3'; g.fillRect(b.x, b.y, b.w, b.h);
+    composite(g, 0);
+    g.restore();
+    g.setTransform(1, 0, 0, 1, 0, 0);
+    const to = p => [10 + (p[0] - b.x) * s, 10 + (p[1] - b.y) * s];
+    st.items.forEach((it, i) => {
+      g.globalAlpha = .65;
+      outline(g, quad(rect(it)).map(to), i === st.sel);
+      label(g, mark(i), to(labelPoint(i)), 30);
+      g.globalAlpha = 1;
+    });
+  }
+
+  /* ---- 操作 ---- */
+  function addItem(name) {
+    const item = itemByName(name);
+    if (!item) { showToast('アイテム名を一覧から選んでね'); return; }
+    const it = { item, long: ITEM_CM[item.name] || 40, rot: 0, cx: 0, cy: 0, z: st.items.length, frames: null };
+    if (st.items.length) {
+      const prev = st.items[st.items.length - 1];
+      it.cx = prev.cx + rect(prev).w * .45; it.cy = prev.cy + rect(prev).h * .3;
+    }
+    st.items.push(it); st.sel = st.items.length - 1;
+    calibrate(); render();
+  }
+  function removeItem(i) {
+    st.items.splice(i, 1);
+    if (i === 0) { st.corners = []; if (st.items[0]) st.items[0].rot = 0; }   // 基準が変わるので角を打ち直す
+    st.sel = Math.min(st.sel, st.items.length - 1);
+    calibrate(); render();
+  }
+  function snap(it) {
+    const r = rect(it), tol = Math.max(r.w, r.h) * .025;
+    const others = st.items.filter(o => o !== it).map(rect);
+    const near = (mine, theirs) => {
+      let best = 0, d = tol;
+      for (const a of mine) for (const b of theirs) if (Math.abs(b - a) < d) { d = Math.abs(b - a); best = b - a; }
+      return best;
+    };
+    it.cx += near([r.x, r.x + r.w, it.cx], others.flatMap(o => [o.x, o.x + o.w, o.x + o.w / 2]));
+    it.cy += near([r.y, r.y + r.h, it.cy], others.flatMap(o => [o.y, o.y + o.h, o.y + o.h / 2]));
+  }
+  function pos(e) {
+    const b = cv.getBoundingClientRect(), k = cv.width / b.width;
+    return { x: (e.clientX - b.left) * k, y: (e.clientY - b.top) * k, k };
+  }
+  function down(e) {
+    e.preventDefault();
+    const p = pos(e);
+    try { cv.setPointerCapture(e.pointerId); } catch (_) {}
+    if (st.step === 3) { drag = { type: 'pic', x: p.x, y: p.y }; return; }
+    const near = q => Math.hypot(q[0] - p.x, q[1] - p.y) < 14 * p.k;
+    const corner = st.corners.findIndex(near);
+    if (corner >= 0) { drag = { type: 'corner', i: corner }; return; }
+    if (st.corners.length < 4) {
+      if (!st.items.length) { showToast('先にアイテムを足してね'); return; }
+      st.corners.push([p.x, p.y]); st.sel = 0; calibrate();
+      if (st.corners.length === 4 && !st.H) { st.corners = []; showToast('角の位置を打ち直してね'); }
+      render(); return;
+    }
+    if (!st.H) return;
+    const sel = st.items[st.sel];
+    if (sel && st.sel > 0) {
+      const r = rect(sel);
+      if (near(apply(st.H, r.x + r.w, r.y + r.h))) { drag = { type: 'size', it: sel }; return; }
+    }
+    const [u, v] = apply(invert(st.H), p.x, p.y);
+    const hits = st.items.map((it, i) => ({ it, i, r: rect(it) }))
+      .filter(h => h.i > 0 && u >= h.r.x && u <= h.r.x + h.r.w && v >= h.r.y && v <= h.r.y + h.r.h)
+      .sort((a, b) => (b.i === st.sel) - (a.i === st.sel) || a.r.w * a.r.h - b.r.w * b.r.h);
+    if (hits.length) { st.sel = hits[0].i; drag = { type: 'move', it: hits[0].it, du: hits[0].it.cx - u, dv: hits[0].it.cy - v }; }
+    render();
+  }
+  function move(e) {
+    if (!drag) return;
+    const p = pos(e);
+    if (drag.type === 'pic') {
+      st.dx += (p.x - drag.x) / view.s; st.dy += (p.y - drag.y) / view.s;
+      drag.x = p.x; drag.y = p.y;
+    } else if (drag.type === 'corner') {
+      st.corners[drag.i] = [p.x, p.y]; calibrate();
+    } else {
+      const [u, v] = apply(invert(st.H), p.x, p.y);
+      const it = drag.it;
+      if (drag.type === 'move') { it.cx = u + drag.du; it.cy = v + drag.dv; if (!e.altKey) snap(it); }
+      else {
+        const r = rect(it);
+        const k = Math.max(.1, Math.max((u - r.x) / r.w, (v - r.y) / r.h));
+        it.long *= k;
+        const n = rect(it); it.cx += r.x - n.x; it.cy += r.y - n.y;   // 左上はそのまま
+      }
+    }
+    render();
+  }
+  function key(e) {
+    if (!root || root.hidden) return;
+    e.stopPropagation();   // 後ろの画面のキー操作を止める
+    if (e.target.tagName === 'INPUT' && e.target.type !== 'range') return;
+    if (e.key === 'Escape') { root.hidden = true; return; }
+    const it = st.items[st.sel];
+    if (!it || st.step === 3) return;
+    const d = e.shiftKey ? 5 : .5, k = e.key.toLowerCase();
+    if (k === 'delete') removeItem(st.sel);
+    else if (st.sel === 0) return;
+    else if (k === 'arrowleft') it.cx -= d;
+    else if (k === 'arrowright') it.cx += d;
+    else if (k === 'arrowup') it.cy -= d;
+    else if (k === 'arrowdown') it.cy += d;
+    else if (k === 'r') it.rot = (it.rot + 90) % 360;
+    else if (k === '+' || k === ';') it.long *= 1.02;
+    else if (k === '-') it.long /= 1.02;
+    else return;
+    e.preventDefault(); render();
+  }
+
+  /* ---- 保存 ---- */
+  async function build() {
+    const used = [st.base, ...st.items.map(i => i.frames)].filter(Boolean);
+    const longest = used.reduce((a, f) => f.length > a.length ? f : a, used[0]);
+    const anim = longest.length > 1;
+    const big = Math.max(...st.items.map(i => i.long));
+    const mode = state.goghFit || 'std';
+    let cap = mode === 'lite' ? 512 : mode === 'off' ? 2048 : 1024;
+    if (anim && mode !== 'off') cap = Math.round((big <= 45 ? 320 : big <= 120 ? 480 : 640) * (mode === 'hq' ? 1.5 : mode === 'lite' ? .66 : 1));
+    const density = cap / big;   // 全部同じ細かさ → 重なる所の点がそろう
+    const files = [];
+    for (let i = 0; i < st.items.length; i++) {
+      const it = st.items[i], [w, h] = face(it);
+      const c = document.createElement('canvas');
+      c.width = Math.max(32, Math.round(w * density)); c.height = Math.max(32, Math.round(h * density));
+      const x = c.getContext('2d', { willReadFrequently: true });
+      const frames = [];
+      for (let fi = 0; fi < longest.length; fi++) {
+        x.setTransform(1, 0, 0, 1, 0, 0); x.clearRect(0, 0, c.width, c.height);
+        x.translate(c.width / 2, c.height / 2); x.scale(c.width / w, c.height / h);
+        x.rotate(-it.rot * Math.PI / 180); x.translate(-it.cx, -it.cy);
+        composite(x, fi);
+        frames.push({ rgba: x.getImageData(0, 0, c.width, c.height).data, delay: longest[fi].delay || 100 });
+      }
+      const first = new Uint32Array(frames[0].rgba.buffer);
+      const moving = frames.some(f => new Uint32Array(f.rgba.buffer).some((v, k) => v !== first[k]));
+      let blob, ext;
+      if (moving) {
+        // 同時に再生する物がずれないように、コマはまとめない
+        blob = new Blob([await encodeAnimatedGIF(c.width, c.height, frames, null, { merge: false })], { type: 'image/gif' }); ext = 'gif';
+      } else {
+        x.setTransform(1, 0, 0, 1, 0, 0); x.putImageData(new ImageData(frames[0].rgba, c.width, c.height), 0, 0);
+        blob = await new Promise(res => c.toBlob(res, 'image/png')); ext = 'png';
+      }
+      files.push({ name: `${mark(i)}_${it.item.name.replace(/[\\/:*?"<>|]/g, '')}.${ext}`, data: new Uint8Array(await blob.arrayBuffer()) });
+    }
+    if (st.photo && st.H) {
+      const c = document.createElement('canvas'); c.width = st.photo.width; c.height = st.photo.height;
+      drawOnPhoto(c.getContext('2d'), true);
+      const blob = await new Promise(res => c.toBlob(res, 'image/png'));
+      files.push({ name: '貼る場所.png', data: new Uint8Array(await blob.arrayBuffer()) });
+    }
+    return files;
+  }
+  async function save() {
+    const btn = root.querySelector('.ks-save'), text = btn.textContent;
+    btn.disabled = true; btn.textContent = '作っています…';
+    await new Promise(r => setTimeout(r, 30));
+    try {
+      const url = URL.createObjectURL(new Blob([makeZip(await build())], { type: 'application/zip' }));
+      const a = document.createElement('a'); a.href = url; a.download = '重なり分け.zip';
+      document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 5000);
+      showToast('ZIPを保存しました');
+    } catch (e) { console.error(e); showToast('保存に失敗しました'); }
+    btn.textContent = text; btn.disabled = false;
+  }
+  async function setPhoto(file) {
+    const bm = await createImageBitmap(file);
+    const k = Math.min(1, 1920 / bm.width);
+    const c = document.createElement('canvas'); c.width = Math.round(bm.width * k); c.height = Math.round(bm.height * k);
+    c.getContext('2d').drawImage(bm, 0, 0, c.width, c.height); bm.close();
+    st.photo = c; st.corners = []; st.H = null; st.step = 2; render();
+  }
+  async function setBase(file) { st.base = await loadSource(file); st.zoom = 1; st.dx = st.dy = 0; st.step = 3; root.querySelector('.ks-zoom').value = 1; render(); }
+
+  function open() {
+    if (!root) {
+      root = document.createElement('div');
+      root.className = 'ks-root';
+      root.innerHTML = `<div class="ks-top"><b>重なり分け</b>
+          <button type="button" class="ks-step" data-s="1">1 写真</button><button type="button" class="ks-step" data-s="2">2 場所</button><button type="button" class="ks-step" data-s="3">3 絵</button>
+          <button type="button" class="ks-close" aria-label="閉じる">×</button></div>
+        <div class="ks-hint"></div>
+        <div class="ks-body">
+          <div class="ks-stage"><label class="ks-drop">📷 スクショを入れる<input type="file" accept="image/*" class="ks-photo" hidden></label><canvas class="ks-cv"></canvas></div>
+          <div class="ks-side">
+            <div class="ks-add"><input type="search" list="ksItems" placeholder="アイテム名"><button type="button">足す</button></div>
+            <datalist id="ksItems"></datalist>
+            <div class="ks-list"></div>
+            <label class="ks-btn" title="全体の形に広げる絵 (画像・GIF・動画)">全体の絵を入れる<input type="file" accept="image/*,video/*" class="ks-base" hidden></label>
+            <input type="range" class="ks-zoom" min="1" max="4" step="0.01" value="1" title="絵の拡大">
+            <label class="ks-btn ks-sub">スクショを替える<input type="file" accept="image/*" class="ks-photo" hidden></label>
+            <button type="button" class="ks-save" disabled>ZIPで保存</button>
+          </div>
+        </div>`;
+      document.body.appendChild(root);
+      const q = s => root.querySelector(s);
+      cv = q('.ks-cv'); g = cv.getContext('2d', { willReadFrequently: true });
+      CATEGORIES.forEach(c => c.items.forEach(it => { const o = document.createElement('option'); o.value = it.name; q('#ksItems').appendChild(o); }));
+      const add = () => { const input = q('.ks-add input'); if (input.value.trim()) { addItem(input.value.trim()); input.value = ''; } };
+      q('.ks-add button').addEventListener('click', add);
+      q('.ks-add input').addEventListener('keydown', e => { if (e.key === 'Enter') add(); });
+      q('.ks-add input').addEventListener('change', e => { if (itemByName(e.target.value)) add(); });
+      root.querySelectorAll('.ks-photo').forEach(i => i.addEventListener('change', () => { if (i.files[0]) setPhoto(i.files[0]); i.value = ''; }));
+      q('.ks-base').addEventListener('change', e => { if (e.target.files[0]) setBase(e.target.files[0]); e.target.value = ''; });
+      q('.ks-zoom').addEventListener('input', e => { st.zoom = +e.target.value; render(); });
+      root.querySelectorAll('.ks-step').forEach(b => b.addEventListener('click', () => { st.step = +b.dataset.s; render(); }));
+      q('.ks-close').addEventListener('click', () => { root.hidden = true; });
+      q('.ks-save').addEventListener('click', save);
+      cv.addEventListener('pointerdown', down);
+      cv.addEventListener('pointermove', move);
+      cv.addEventListener('pointerup', () => { drag = null; });
+      cv.addEventListener('pointercancel', () => { drag = null; });
+      cv.addEventListener('wheel', e => {
+        if (st.step !== 3 || !st.base) return;
+        e.preventDefault();
+        st.zoom = Math.max(1, Math.min(4, st.zoom * (e.deltaY < 0 ? 1.05 : 1 / 1.05)));
+        q('.ks-zoom').value = st.zoom; render();
+      }, { passive: false });
+      ['dragenter', 'dragover', 'drop'].forEach(type => root.addEventListener(type, e => {
+        e.preventDefault(); e.stopPropagation();
+        const f = type === 'drop' && e.dataTransfer.files[0];
+        if (f) { if (!st.photo) setPhoto(f); else setBase(f); }
+      }));
+      window.addEventListener('keydown', key, true);
+    }
+    root.hidden = false;
+    render();
+  }
+  document.getElementById('ksBtn').addEventListener('click', open);
+  return { st, open, addItem, setPhoto, setBase, build, solveH, apply, render, calibrate, rect };
 })();
 
 /* ===== Init ===== */
